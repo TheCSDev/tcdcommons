@@ -12,6 +12,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.TextCursorUtils;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -19,6 +20,7 @@ import net.minecraft.util.StringUtil;
 import net.minecraft.util.Util;
 import org.jetbrains.annotations.NotNull;
 
+import java.text.BreakIterator;
 import java.util.Objects;
 
 import static com.thecsdev.commonmc.api.client.gui.panel.TPanelElement.COLOR_OUTLINE;
@@ -126,7 +128,7 @@ public final class TTextFieldWidget extends TElement
 		finally { pencil.popScissors(); }
 	}
 	// --------------------------------------------------
-	@SuppressWarnings("DataFlowIssue")
+	@SuppressWarnings({"DataFlowIssue", "DuplicateExpressions"}) //intentional
 	public final @Override boolean inputCallback(
 			TInputContext.@NotNull InputDiscoveryPhase phase,
 			@NotNull TInputContext context)
@@ -135,14 +137,19 @@ public final class TTextFieldWidget extends TElement
 		if(phase != TInputContext.InputDiscoveryPhase.MAIN || !isFocusable())
 			return false;
 
-		//place the caret before this element gains focus when clicked-on
-		if(context.getInputType() == TInputContext.InputType.MOUSE_PRESS) {
+		//caret placement when clicking on this element
+		if(context.getInputType() == TInputContext.InputType.MOUSE_PRESS)
+		{
 			//check for mouse button and if explicitly hovered
 			if(context.getMouseButton() != SDL_BUTTON_LEFT || !isHovered())
 				return false;
-			//move caret
-			final var value = this.text.get();
-			moveCaret(value, findCaretAt(value, context.getMouseX()), isFocused() && hasShiftModifier(context));
+
+			//word selection and caret placement
+			final var     value   = this.text.get();
+			final boolean doubled = isFocused() && context.isDoubleClick();
+			final int     index   = findCaretAt(value, context.getMouseX(), !doubled);
+			if(doubled) selectWordAt(value, index);
+			else moveCaret(value, index, isFocused() && hasShiftModifier(context));
 			return true;
 		}
 		//do nothing if not focused or visible
@@ -160,7 +167,7 @@ public final class TTextFieldWidget extends TElement
 			case MOUSE_DRAG ->
 			{
 				if(context.getMouseButton() != SDL_BUTTON_LEFT) return false;
-				moveCaret(value, findCaretAt(value, context.getMouseX()), true);
+				moveCaret(value, findCaretAt(value, context.getMouseX(), true), true);
 				return true;
 			}
 			//handle textual character typing
@@ -180,6 +187,32 @@ public final class TTextFieldWidget extends TElement
 			{
 				final int     key    = context.getScanCode();
 				final boolean extend = hasShiftModifier(context);
+				final var     event  = new KeyEvent(key, context.getKeyCode(), context.getModifiers());
+
+				//select all text
+				if(event.isSelectAll()) {
+					moveCaret(value, 0);
+					moveCaret(value, value.length(), true);
+					return true;
+				}
+
+				//clipboard shortcuts
+				if(event.isCopy() || event.isCut()) {
+					if(start == end) return true;
+					Minecraft.getInstance().keyboardHandler.setClipboard(value.substring(start, end));
+					if(event.isCopy()) return true;
+					next      = value.substring(0, start) + value.substring(end);
+					nextCaret = start;
+					break;
+				} else if(event.isPaste()) {
+					final var pasted = StringUtil.filterText(Minecraft.getInstance().keyboardHandler.getClipboard());
+					if(pasted.isEmpty()) return true;
+					next      = value.substring(0, start) + pasted + value.substring(end);
+					nextCaret = start + pasted.length();
+					break;
+				}
+
+				//handle input based on key
 				switch(key)
 				{
 					//moving the caret left and right
@@ -274,12 +307,13 @@ public final class TTextFieldWidget extends TElement
 	}
 	// --------------------------------------------------
 	/**
-	 * Returns the (UTF-16) caret position nearest to the given mouse X coordinate.
+	 * Returns the (UTF-16) caret position at the given mouse X coordinate.
 	 * @param value The text currently displayed in the field.
 	 * @param mouseX The mouse X coordinate in screen space.
+	 * @param nearest Whether to use the nearest glyph edge instead of the left edge.
 	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
 	 */
-	private final int findCaretAt(@NotNull String value, double mouseX) throws NullPointerException
+	private final int findCaretAt(@NotNull String value, double mouseX, boolean nearest) throws NullPointerException
 	{
 		//not null requirement
 		Objects.requireNonNull(value);
@@ -289,11 +323,30 @@ public final class TTextFieldWidget extends TElement
 
 		final var font = this.font.get();
 		final int left = font.getSplitter().plainIndexAtWidth(value, (int) x, Style.EMPTY);
-		if(left == value.length()) return left;
+		if(!nearest || left == value.length()) return left;
 
 		final int    right  = value.offsetByCodePoints(left, 1);
 		final double middle = (measureTextPrefix(font, value, left) + (double) measureTextPrefix(font, value, right)) / 2;
 		return (x < middle) ? left : right;
+	}
+	// --------------------------------------------------
+	/**
+	 * Selects the word or separator at the given text position.
+	 * @param value The text currently displayed in the field.
+	 * @param index The UTF-16 index of the clicked glyph.
+	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
+	 */
+	private final void selectWordAt(@NotNull String value, int index) throws NullPointerException
+	{
+		if(value.isEmpty()) return;
+		if(index == value.length()) index = value.offsetByCodePoints(index, -1);
+
+		final var words = BreakIterator.getWordInstance();
+		words.setText(value);
+		final int end   = words.following(index);
+		final int start = words.previous();
+		moveCaret(value, start);
+		moveCaret(value, end, true);
 	}
 	// ==================================================
 	/**
