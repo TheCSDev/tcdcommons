@@ -15,6 +15,7 @@ import com.thecsdev.commonmc.api.client.gui.widget.stats.TBlockStatsWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.stats.TEntityStatsWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.stats.TItemStatsWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.text.TSimpleTextFieldWidget;
+import com.thecsdev.commonmc.api.client.gui.widget.text.TTextFieldWidget;
 import com.thecsdev.commonmc.api.stats.RandomStatsProvider;
 import com.thecsdev.commonmc.resource.TComponent;
 import net.fabricmc.api.EnvType;
@@ -113,6 +114,12 @@ public final @ApiStatus.Internal class TTestScreen extends TScreenPlus implement
 		in_text.setBounds(10, 100, 200, 20);
 		in_text.placeholderProperty().set(Component.literal("Type here..."), TTestScreen.class);
 		panel.add(in_text);
+
+		//test text field widget
+		final var in_text_full = new TTextFieldWidget();
+		in_text_full.setBounds(10, 130, 200, 20);
+		in_text_full.placeholderProperty().set(Component.literal("New text field..."), TTestScreen.class);
+		panel.add(in_text_full);
 
 		//test statistics
 		initEnityStats(panel);
