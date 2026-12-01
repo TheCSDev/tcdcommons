@@ -25,6 +25,7 @@ import static com.thecsdev.commonmc.api.client.gui.panel.TPanelElement.COLOR_OUT
 import static com.thecsdev.commonmc.api.client.gui.panel.TPanelElement.COLOR_OUTLINE_FOCUSED;
 import static com.thecsdev.commonmc.api.client.gui.util.CursorType.IBEAM;
 import static com.thecsdev.commonmc.api.client.gui.util.CursorType.NOT_ALLOWED;
+import static org.lwjgl.sdl.SDLKeycode.SDL_KMOD_SHIFT;
 import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LEFT;
 import static org.lwjgl.sdl.SDLScancode.*;
 
@@ -42,6 +43,7 @@ public final class TTextFieldWidget extends TElement
 	private final NotNullProperty<String>    text        = new NotNullProperty<>("");
 	// --------------------------------------------------
 	private int  caret;     //utf-16 index of the caret
+	private int  anchor;    //utf-16 index of the fixed end of the selection
 	private int  scrollX;   //horizontal text offset in gui pixels
 	private long caretTime; //start time of the caret blink (ms)
 	// ==================================================
@@ -103,10 +105,19 @@ public final class TTextFieldWidget extends TElement
 		//draw text and "typing caret"
 		pencil.pushScissors(viewport.x, viewport.y, viewport.width, viewport.height);
 		try {
-			//text and placeholder
+			//draw the placeholder text
 			if(value.isEmpty())
 				gfx.text(font, this.placeholder.get(), viewport.x, y, 0x55FFFFFF, false);
-			else gfx.text(font, line, x, y, 0xFFFFFFFF, false);
+			else {
+				//draw the text selection highlight
+				if(isFocused() && this.anchor != this.caret) {
+					final int anchorX = x + measureTextPrefix(font, value, this.anchor);
+					final int cursorX = x + caretX;
+					gfx.fill(Math.min(anchorX, cursorX), y - 1, Math.max(anchorX, cursorX), y + font.lineHeight, 0xFF345989);
+				}
+				//draw the text
+				gfx.text(font, line, x, y, 0xFFFFFFFF, false);
+			}
 
 			//typing caret / text cursor
 			if(isFocused() && TextCursorUtils.isCursorVisible(Util.getMillis() - this.caretTime))
@@ -131,7 +142,7 @@ public final class TTextFieldWidget extends TElement
 				return false;
 			//move caret
 			final var value = this.text.get();
-			moveCaret(value, findCaretAt(value, context.getMouseX()));
+			moveCaret(value, findCaretAt(value, context.getMouseX()), isFocused() && hasShiftModifier(context));
 			return true;
 		}
 		//do nothing if not focused or visible
@@ -139,72 +150,127 @@ public final class TTextFieldWidget extends TElement
 
 		//handle input based on type
 		final var    value = this.text.get();
+		final int    start = Math.min(this.anchor, this.caret);
+		final int    end   = Math.max(this.anchor, this.caret);
 		final String next;
 		final int    nextCaret;
 		switch(context.getInputType())
 		{
-			//handle textual character typing
-			case CHAR_TYPE -> {
-				final int codePoint = context.getCodePoint();
-				if(!StringUtil.isAllowedChatCharacter(codePoint)) return false;
-				final var typed = Character.toString(codePoint);
-				next      = value.substring(0, this.caret) + typed + value.substring(this.caret);
-				nextCaret = this.caret + typed.length();
+			//the wrapper keeps sending drag events to the field after the mouse leaves it
+			case MOUSE_DRAG ->
+			{
+				if(context.getMouseButton() != SDL_BUTTON_LEFT) return false;
+				moveCaret(value, findCaretAt(value, context.getMouseX()), true);
+				return true;
 			}
-			//move the caret or remove one code point on either side of it
-			case KEY_PRESS -> {
-				final int key = context.getScanCode();
-				switch(key) {
-					case SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT -> {
-						moveCaret(value, Util.offsetByCodepoints(value, this.caret, key == SDL_SCANCODE_LEFT ? -1 : 1));
+			//handle textual character typing
+			case CHAR_TYPE ->
+			{
+				//obtain character code point
+				final int codePoint = context.getCodePoint();
+				//ignore invalid code points
+				if(!StringUtil.isAllowedChatCharacter(codePoint)) return false;
+				//input the character string
+				final var typed = Character.toString(codePoint);
+				next      = value.substring(0, start) + typed + value.substring(end);
+				nextCaret = start + typed.length();
+			}
+			//handle keyboard input
+			case KEY_PRESS ->
+			{
+				final int     key    = context.getScanCode();
+				final boolean extend = hasShiftModifier(context);
+				switch(key)
+				{
+					//moving the caret left and right
+					case SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT ->
+					{
+						final boolean isLeft = (key == SDL_SCANCODE_LEFT);
+						//an unmodified arrow first collapses the selection toward that side
+						final int index = !extend && start != end ? (isLeft ? start : end) :
+								Util.offsetByCodepoints(value, this.caret, isLeft ? -1 : 1);
+						moveCaret(value, index, extend);
 						return true;
 					}
+					//moving the caret to the start and end of text
 					case SDL_SCANCODE_HOME, SDL_SCANCODE_END -> {
-						moveCaret(value, key == SDL_SCANCODE_HOME ? 0 : value.length());
+						moveCaret(value, key == SDL_SCANCODE_HOME ? 0 : value.length(), extend);
 						return true;
 					}
-					case SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_DELETE -> {
+					//handling backspace and delete keys
+					case SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_DELETE ->
+					{
+						//deleting selections of text
+						if(start != end) {
+							nextCaret = start;
+							next = value.substring(0, start) + value.substring(end);
+							break;
+						}
+						//deleting via backspace/delete keys
 						final int edge = Util.offsetByCodepoints(value, this.caret, key == SDL_SCANCODE_BACKSPACE ? -1 : 1);
 						if(edge == this.caret) return true;
 						nextCaret = Math.min(edge, this.caret);
-						next = value.substring(0, nextCaret) + value.substring(Math.max(edge, this.caret));
+						next      = value.substring(0, nextCaret) + value.substring(Math.max(edge, this.caret));
 					}
+					//ignore all other keys
 					default -> { return false; }
 				}
 			}
+			//ignore all other input types
 			default -> { return false; }
 		}
 
-		//update text value and return
+		//update text
 		this.text.set(next, TTextFieldWidget.class);
-		final var accepted = this.text.get();
-		if(!value.equals(accepted)) {
-			moveCaret(accepted, nextCaret);
+
+		//read back the stored text (property filters can change or reject the edit)
+		final var newText = this.text.get();
+		//move caret and play typing sound only when the stored text changes
+		if(!value.equals(newText)) {
+			moveCaret(newText, nextCaret);
 			TGuiUtils.playGuiTypingSound();
 		}
+		//replacing a selection with identical text still clears the selection
+		//if a filter rejected a different value, leave the selection alone
+		else if(next.equals(value)) moveCaret(value, nextCaret);
+
+		//return true - input was handled
 		return true;
 	}
 	// --------------------------------------------------
 	protected final @Override void focusGainedCallback() { this.caretTime = Util.getMillis(); }
 	// ==================================================
 	/**
+	 * Moves the caret and collapses the selection at the new position.
+	 * @see #moveCaret(String, int, boolean)
+	 */
+	private final void moveCaret(@NotNull String value, int index) throws NullPointerException {
+		moveCaret(value, index, false);
+	}
+
+	/**
 	 * Moves the caret to a UTF-16 index in the given text and restarts its blink.
 	 * @param value The text in which to place the caret.
 	 * @param index The desired UTF-16 index, clamped to the text's bounds.
+	 * @param extend Whether to keep the selection anchored at its original position.
 	 * @apiNote The caret is kept outside surrogate pairs.
 	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
 	 */
-	private final void moveCaret(@NotNull String value, int index) throws NullPointerException
+	private final void moveCaret(@NotNull String value, int index, boolean extend) throws NullPointerException
 	{
 		//not null requirement
 		Objects.requireNonNull(value);
+
 		//move
 		index = Math.clamp(index, 0, value.length());
 		if(index > 0 && index < value.length() && Character.isSurrogatePair(value.charAt(index - 1), value.charAt(index)))
 			index--;
+
 		//update values
-		this.caret     = index;
-		this.caretTime = Util.getMillis();
+		this.caret      = index;
+		this.caretTime  = Util.getMillis();
+		if(!extend)
+			this.anchor = index;
 	}
 	// --------------------------------------------------
 	/**
@@ -239,6 +305,15 @@ public final class TTextFieldWidget extends TElement
 	 */
 	private static final int measureTextPrefix(@NotNull Font font, @NotNull String value, int index) throws NullPointerException {
 		return font.width(FormattedCharSequence.forward(value.substring(0, index), Style.EMPTY));
+	}
+	// --------------------------------------------------
+	/**
+	 * Returns whether "shift" key modifier is present in a given {@link TInputContext}.
+	 * @param context The input whose modifiers to check.
+	 */
+	private static final boolean hasShiftModifier(@NotNull TInputContext context) {
+		final var modifiers = context.getModifiers();
+		return (modifiers != null) && ((modifiers & SDL_KMOD_SHIFT) != 0);
 	}
 	// ==================================================
 }
