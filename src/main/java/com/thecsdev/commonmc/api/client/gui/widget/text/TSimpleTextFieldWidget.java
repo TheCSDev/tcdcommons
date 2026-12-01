@@ -159,8 +159,7 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 
 		//handle based on input type
 		final boolean typed = switch(context.getInputType()) {
-			//on click, handle to catch focus
-			case CHAR_TYPE -> inputText(context.getCharacter().toString());
+			case CHAR_TYPE -> inputText(Character.toString(context.getCodePoint()));
 			case KEY_PRESS -> context.getScanCode() == SDL_SCANCODE_BACKSPACE && inputBackspace(1);
 			default -> false;
 		};
@@ -182,14 +181,21 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 
 	/**
 	 * Inputs backspace.
-	 * @param amount The amount of times to input backspace.
+	 * @param amount The number of Unicode code points to remove from the end.
 	 * @return {@code true} if the text changed as a result of this operation.
 	 */
-	public final boolean inputBackspace(int amount) {
-		final var old_text = this.text.get();
+	public final boolean inputBackspace(int amount)
+	{
+		//prepare
+		final var old_text     = this.text.get();
 		final var old_text_len = old_text.length();
-		amount = Math.clamp(amount, 0, old_text_len);
-		this.text.set(old_text.substring(0, old_text_len - amount), TSimpleTextFieldWidget.class);
+		amount        = Math.clamp(amount, 0, old_text.codePointCount(0, old_text_len));
+		final var end = old_text.offsetByCodePoints(old_text_len, -amount);
+
+		//update text
+		this.text.set(old_text.substring(0, end), TSimpleTextFieldWidget.class);
+
+		//return the result
 		return !Objects.equals(old_text, this.text.get());
 	}
 	// ==================================================

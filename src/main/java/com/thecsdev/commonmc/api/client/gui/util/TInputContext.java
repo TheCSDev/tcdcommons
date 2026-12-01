@@ -2,6 +2,7 @@ package com.thecsdev.commonmc.api.client.gui.util;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -64,18 +65,18 @@ public final class TInputContext
 		}
 	}
 	// ==================================================
-	private final InputType inputType;
-	private final @Nullable Integer keyCode, scanCode, nodifiers;
-	private final @Nullable Character character;
-	private final @Nullable Double mouseX, mouseY;
-	private final @Nullable Integer mouseButton;
-	private final @Nullable Double scrollX, scrollY;
-	private final @Nullable Double mouseDeltaX, mouseDeltaY;
+	private final @NotNull  InputType inputType;
+	private final @Nullable Integer   keyCode, scanCode, nodifiers;
+	private final @Nullable Integer   codePoint;
+	private final @Nullable Double    mouseX, mouseY;
+	private final @Nullable Integer   mouseButton;
+	private final @Nullable Double    scrollX, scrollY;
+	private final @Nullable Double    mouseDeltaX, mouseDeltaY;
 	// ==================================================
 	private TInputContext(
-			InputType inputType,
+			@NotNull InputType inputType,
 			@Nullable Integer keyCode, @Nullable Integer scanCode, @Nullable Integer modifiers,
-			@Nullable Character character,
+			@Nullable Integer codePoint,
 			@Nullable Double mouseX, @Nullable Double mouseY, @Nullable Integer mouseButton,
 			@Nullable Double scrollX, @Nullable Double scrollY,
 			@Nullable Double mouseDeltaX, @Nullable Double mouseDeltaY)
@@ -84,7 +85,7 @@ public final class TInputContext
 		this.keyCode      = keyCode;
 		this.scanCode     = scanCode;
 		this.nodifiers    = modifiers;
-		this.character    = character;
+		this.codePoint    = codePoint;
 		this.mouseX       = mouseX;
 		this.mouseY       = mouseY;
 		this.mouseButton  = mouseButton;
@@ -97,7 +98,7 @@ public final class TInputContext
 	public final @Override int hashCode()
 	{
 		return Objects.hash(this.inputType, this.keyCode, this.scanCode, this.nodifiers,
-				this.character, this.mouseX, this.mouseY, this.mouseButton, this.scrollX,
+				this.codePoint, this.mouseX, this.mouseY, this.mouseButton, this.scrollX,
 				this.scrollY, this.mouseDeltaX, this.mouseDeltaY);
 	}
 	public final @Override boolean equals(Object obj)
@@ -108,7 +109,7 @@ public final class TInputContext
 				Objects.equals(this.keyCode, other.keyCode) &&
 				Objects.equals(this.scanCode, other.scanCode) &&
 				Objects.equals(this.nodifiers, other.nodifiers) &&
-				Objects.equals(this.character, other.character) &&
+				Objects.equals(this.codePoint, other.codePoint) &&
 				Objects.equals(this.mouseX, other.mouseX) &&
 				Objects.equals(this.mouseY, other.mouseY) &&
 				Objects.equals(this.mouseButton, other.mouseButton) &&
@@ -141,11 +142,14 @@ public final class TInputContext
 
 	/**
 	 * Creates and returns a {@link TInputContext} for {@link InputType#CHAR_TYPE}.
-	 * @param character The typed {@link Character}.
+	 * @param codePoint The typed Unicode code point.
 	 * @param modifiers The key modifiers.
+	 * @throws IllegalArgumentException If the code point is out of range.
 	 */
-	public static final TInputContext ofCharType(char character, int modifiers) {
-		return new TInputContext(InputType.CHAR_TYPE, null, null, modifiers, character, null, null, null, null, null, null, null);
+	public static final TInputContext ofCharType(int codePoint, int modifiers) throws IllegalArgumentException {
+		if(!Character.isValidCodePoint(codePoint))
+			throw new IllegalArgumentException("Invalid Unicode code point: " + codePoint);
+		return new TInputContext(InputType.CHAR_TYPE, null, null, modifiers, codePoint, null, null, null, null, null, null, null);
 	}
 
 	/**
@@ -258,9 +262,10 @@ public final class TInputContext
 	public final @Nullable Integer getModifiers() { return this.nodifiers; }
 
 	/**
+	 * Returns the typed Unicode code point, or {@code null} for other input types.
 	 * @see InputType#CHAR_TYPE
 	 */
-	public final @Nullable Character getCharacter() { return this.character; }
+	public final @Nullable Integer getCodePoint() { return this.codePoint; }
 
 	/**
 	 * @see InputType#MOUSE_PRESS

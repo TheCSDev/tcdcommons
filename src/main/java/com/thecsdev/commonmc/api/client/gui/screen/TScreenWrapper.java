@@ -179,7 +179,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	public final @Override boolean charTyped(@NotNull CharacterEvent e) {
 		if(super.charTyped(e)) return true;
-		else return sendInput(TInputContext.ofCharType((char) e.codepoint(), 0));
+		else return sendInput(TInputContext.ofCharType(e.codepoint(), 0));
 	}
 	// --------------------------------------------------
 	public final @Override boolean mouseClicked(@NotNull MouseButtonEvent e, boolean doubled) {
