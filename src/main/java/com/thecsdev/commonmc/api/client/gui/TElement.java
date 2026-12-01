@@ -27,6 +27,7 @@ import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.PreeditEvent;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -553,6 +554,20 @@ public @Virtual class TElement extends Node<TElement> implements INodeBounded<TE
 			@NotNull TInputContext context) throws NullPointerException {
 		return false;
 	}
+
+	/**
+	 * Callback method that is invoked when an "input method editor (IME)"
+	 * updates its uncommitted text.
+	 * <p>
+	 * The first update bubbles from the focused {@link TElement} to its parents.
+	 * The element that handles it receives any further updates until the preedit
+	 * is cleared.
+	 * <p>
+	 * Committed text is sent separately via {@link #inputCallback}.
+	 * @param event The current preedit, or {@code null} to clear it.
+	 * @return {@code true} if this {@link TElement} handles the preedit.
+	 */
+	public @Virtual boolean imePreeditCallback(@Nullable PreeditEvent event) { return false; }
 	// --------------------------------------------------
 	/**
 	 * Ticks this {@link TElement} and its (grand/)children.

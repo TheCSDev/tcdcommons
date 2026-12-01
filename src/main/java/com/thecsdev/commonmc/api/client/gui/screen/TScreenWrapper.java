@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -28,6 +29,7 @@ import static com.thecsdev.commonmc.TCDCommons.LOGGER;
 import static com.thecsdev.commonmc.TCDCommonsConfig.FLAG_DEV_ENV;
 import static com.thecsdev.commonmc.api.client.gui.util.TGuiUtils.isShiftDown;
 import static java.lang.System.nanoTime;
+import static org.lwjgl.sdl.SDLKeyboard.SDL_ClearComposition;
 import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_RIGHT;
 import static org.lwjgl.sdl.SDLScancode.*;
 
@@ -54,7 +56,8 @@ import static org.lwjgl.sdl.SDLScancode.*;
 public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 {
 	// ==================================================
-	private final @NotNull T target;
+	private final @NotNull  T        target;
+	private       @Nullable TElement imePreeditOwner;
 	// ==================================================
 	/**
 	 * Creates a {@link TScreenWrapper} instance for a given {@link TScreen}.
@@ -79,6 +82,13 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 				throw new IllegalArgumentException("Target already has an assigned wrapper");
 			target.screen = this; //claim the 'TScreen'
 		}
+
+		//cancel composition on focus changes
+		target.focused.addChangeListener((_, _, _) -> {
+			if(this.minecraft.gui.screen() == this)
+				SDL_ClearComposition(this.minecraft.getWindow().handle());
+			clearImePreedit();
+		});
 	}
 	// --------------------------------------------------
 	public @Override String toString() {
@@ -140,6 +150,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	// --------------------------------------------------
 	public final @Override void removed() {
+		clearImePreedit();
 		this.minecraft.schedule(() -> {
 			//do nothing in case something reopened this screen by the time this method got called
 			if(this.minecraft.gui.screen() == this) return;
@@ -182,9 +193,60 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		else return sendInput(TInputContext.ofCharType(e.codepoint(), 0));
 	}
 	// --------------------------------------------------
+	public final @Override boolean preeditUpdated(@Nullable PreeditEvent event)
+	{
+		//the element that started the preedit owns its cleanup, even if focus moved
+		if(event == null)
+			return clearImePreedit() || super.preeditUpdated(null);
+		//a previous screen may still be visible behind a dialog, but doesn't own the IME
+		else if(this.minecraft.gui.screen() != this)
+			return false;
+
+		//keep all updates for this composition with the same element
+		final @Nullable var owner = this.imePreeditOwner; //avoid race-conditions
+		if(owner != null) {
+			owner.imePreeditCallback(event);
+			return true;
+		}
+
+		//a parent can handle composition on behalf of a focused child
+		final @Nullable var focused = this.target.focused.get();
+		final           var start   = (focused != null) ? focused : this.target;
+		for(var el = start; el != null; el = el.getParent())
+		{
+			//continue if the element does not handle the preedit
+			if(!el.imePreeditCallback(event)) continue;
+
+			//the callback may have moved focus or closed the screen before an owner was set
+			if(this.target.focused.get() == focused && this.minecraft.gui.screen() == this)
+				this.imePreeditOwner = el;
+			else el.imePreeditCallback(null); //clear the preedit we just sent
+			return true;
+		}
+
+		//return super as fallback
+		return super.preeditUpdated(event);
+	}
+
+	/**
+	 * Clears the {@link #imePreeditOwner} value and invokes the element's
+	 * callback method if an owner was present.
+	 */
+	private final boolean clearImePreedit()
+	{
+		//obtain last owner
+		final @Nullable var lastOwner = this.imePreeditOwner;
+		if(lastOwner == null) return false;
+
+		//invoke callback method and return
+		this.imePreeditOwner = null;
+		lastOwner.imePreeditCallback(null);
+		return true;
+	}
+	// --------------------------------------------------
 	public final @Override boolean mouseClicked(@NotNull MouseButtonEvent e, boolean doubled) {
 		if(super.mouseClicked(e, doubled)) return true;
-		else return sendInput(TInputContext.ofMousePress(e.x(), e.y(), e.button(), e.modifiers()));
+		else return sendInput(TInputContext.ofMousePress(e.x(), e.y(), e.button(), e.modifiers(), doubled));
 	}
 	public final @Override boolean mouseReleased(@NotNull MouseButtonEvent e) {
 		if(super.mouseReleased(e)) return true;

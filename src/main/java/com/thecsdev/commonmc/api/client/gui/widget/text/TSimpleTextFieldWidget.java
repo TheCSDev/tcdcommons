@@ -14,9 +14,12 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.IMEPreeditOverlay;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -39,6 +42,8 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 	// --------------------------------------------------
 	private final TLabelElement lbl_placeholder = new TLabelElement();
 	private final TLabelElement lbl_text        = new TLabelElement();
+	// --------------------------------------------------
+	private @Nullable IMEPreeditOverlay imePreeditOverlay;
 	// ==================================================
 	public TSimpleTextFieldWidget()
 	{
@@ -141,11 +146,31 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 		final var bb = getBounds();
 		pencil.fillColor(bb.x, bb.y, bb.width, bb.height, 0xFF000000);
 	}
-	public @Virtual @Override void postRenderCallback(@NotNull TGuiGraphics pencil) {
+	public @Virtual @Override void postRenderCallback(@NotNull TGuiGraphics pencil)
+	{
+		// ----- draw the element
 		final var bb = getBounds();
 		if(isHoveredOrFocused())
 			pencil.drawOutlineIn(bb.x, bb.y, bb.width, bb.height, COLOR_OUTLINE_FOCUSED);
 		else pencil.drawOutlineIn(bb.x, bb.y, bb.width, bb.height, COLOR_OUTLINE);
+
+		// ----- tell IME where to position the IME editor box
+		//the screen owning this element needs to be active for this
+		//(this check is redundant but is there just in case)
+		final var screen = screenProperty().get();
+		final var client = Minecraft.getInstance();
+		if(screen == null || client.gui.overlay() != null || !screen.isOpen() || !isFocused() || !isFocusable())
+			return;
+
+		//anchor the preedit overlay at the end of the displayed text
+		final var lbb    = this.lbl_text.getBounds();
+		final int x      = lbb.x + Math.clamp(this.lbl_text.getTextWidth(), 0, Math.max(0, lbb.width));
+		final int height = this.font.get().lineHeight + 1;
+		final int y      = lbb.y + (lbb.height - height) / 2;
+		if(this.imePreeditOverlay != null) {
+			this.imePreeditOverlay.updateInputPosition(x, y);
+			pencil.getNative().setPreeditOverlay(this.imePreeditOverlay);
+		} else client.textInputManager().setTextInputArea(x, y, x + 1, y + height);
 	}
 	// --------------------------------------------------
 	@SuppressWarnings("DataFlowIssue")
@@ -165,6 +190,13 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 		};
 		if(typed) TGuiUtils.playGuiTypingSound();
 		return typed;
+	}
+
+	public final @Override boolean imePreeditCallback(@Nullable PreeditEvent event) {
+		if(event != null && !isFocusable()) return false;
+		final var font = this.font.get();
+		this.imePreeditOverlay = (event == null) ? null : new IMEPreeditOverlay(event, font, font.lineHeight + 1);
+		return true;
 	}
 	// ==================================================
 	/**

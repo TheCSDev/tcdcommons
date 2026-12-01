@@ -72,6 +72,7 @@ public final class TInputContext
 	private final @Nullable Integer   mouseButton;
 	private final @Nullable Double    scrollX, scrollY;
 	private final @Nullable Double    mouseDeltaX, mouseDeltaY;
+	private final boolean             doubleClick;
 	// ==================================================
 	private TInputContext(
 			@NotNull InputType inputType,
@@ -79,7 +80,7 @@ public final class TInputContext
 			@Nullable Integer codePoint,
 			@Nullable Double mouseX, @Nullable Double mouseY, @Nullable Integer mouseButton,
 			@Nullable Double scrollX, @Nullable Double scrollY,
-			@Nullable Double mouseDeltaX, @Nullable Double mouseDeltaY)
+			@Nullable Double mouseDeltaX, @Nullable Double mouseDeltaY, boolean doubleClick)
 	{
 		this.inputType    = Objects.requireNonNull(inputType);
 		this.keyCode      = keyCode;
@@ -93,13 +94,14 @@ public final class TInputContext
 		this.scrollY      = scrollY;
 		this.mouseDeltaX  = mouseDeltaX;
 		this.mouseDeltaY  = mouseDeltaY;
+		this.doubleClick  = doubleClick;
 	}
 	// ==================================================
 	public final @Override int hashCode()
 	{
 		return Objects.hash(this.inputType, this.keyCode, this.scanCode, this.nodifiers,
 				this.codePoint, this.mouseX, this.mouseY, this.mouseButton, this.scrollX,
-				this.scrollY, this.mouseDeltaX, this.mouseDeltaY);
+				this.scrollY, this.mouseDeltaX, this.mouseDeltaY, this.doubleClick);
 	}
 	public final @Override boolean equals(Object obj)
 	{
@@ -116,7 +118,8 @@ public final class TInputContext
 				Objects.equals(this.scrollX, other.scrollX) &&
 				Objects.equals(this.scrollY, other.scrollY) &&
 				Objects.equals(this.mouseDeltaX, other.mouseDeltaX) &&
-				Objects.equals(this.mouseDeltaY, other.mouseDeltaY);
+				Objects.equals(this.mouseDeltaY, other.mouseDeltaY) &&
+				this.doubleClick == other.doubleClick;
 		else return false;
 	}
 	// --------------------------------------------------
@@ -127,7 +130,7 @@ public final class TInputContext
 	 * @param modifiers The key modifiers.
 	 */
 	public static final TInputContext ofKeyPress(int keyCode, int scanCode, int modifiers) {
-		return new TInputContext(InputType.KEY_PRESS, keyCode, scanCode, modifiers, null, null, null, null, null, null, null, null);
+		return new TInputContext(InputType.KEY_PRESS, keyCode, scanCode, modifiers, null, null, null, null, null, null, null, null, false);
 	}
 
 	/**
@@ -137,7 +140,7 @@ public final class TInputContext
 	 * @param modifiers The key modifiers.
 	 */
 	public static final TInputContext ofKeyRelease(int keyCode, int scanCode, int modifiers) {
-		return new TInputContext(InputType.KEY_RELEASE, keyCode, scanCode, modifiers, null, null, null, null, null, null, null, null);
+		return new TInputContext(InputType.KEY_RELEASE, keyCode, scanCode, modifiers, null, null, null, null, null, null, null, null, false);
 	}
 
 	/**
@@ -149,7 +152,7 @@ public final class TInputContext
 	public static final TInputContext ofCharType(int codePoint, int modifiers) throws IllegalArgumentException {
 		if(!Character.isValidCodePoint(codePoint))
 			throw new IllegalArgumentException("Invalid Unicode code point: " + codePoint);
-		return new TInputContext(InputType.CHAR_TYPE, null, null, modifiers, codePoint, null, null, null, null, null, null, null);
+		return new TInputContext(InputType.CHAR_TYPE, null, null, modifiers, codePoint, null, null, null, null, null, null, null, false);
 	}
 
 	/**
@@ -160,7 +163,7 @@ public final class TInputContext
 	 */
 	@Deprecated(forRemoval = true)
 	public static final TInputContext ofMousePress(double mouseX, double mouseY, int button) {
-		return new TInputContext(InputType.MOUSE_PRESS, null, null, null, null, mouseX, mouseY, button, null, null, null, null);
+		return new TInputContext(InputType.MOUSE_PRESS, null, null, null, null, mouseX, mouseY, button, null, null, null, null, false);
 	}
 
 	/**
@@ -171,7 +174,19 @@ public final class TInputContext
 	 * @param modifiers Mouse button modifiers.
 	 */
 	public static final TInputContext ofMousePress(double mouseX, double mouseY, int button, int modifiers) {
-		return new TInputContext(InputType.MOUSE_PRESS, null, null, modifiers, null, mouseX, mouseY, button, null, null, null, null);
+		return ofMousePress(mouseX, mouseY, button, modifiers, false);
+	}
+
+	/**
+	 * Creates and returns a {@link TInputContext} for {@link InputType#MOUSE_PRESS}.
+	 * @param mouseX Mouse X position.
+	 * @param mouseY Mouse Y position.
+	 * @param button The pressed mouse button.
+	 * @param modifiers Mouse button modifiers.
+	 * @param doubleClick Whether this press is a double-click.
+	 */
+	public static final TInputContext ofMousePress(double mouseX, double mouseY, int button, int modifiers, boolean doubleClick) {
+		return new TInputContext(InputType.MOUSE_PRESS, null, null, modifiers, null, mouseX, mouseY, button, null, null, null, null, doubleClick);
 	}
 
 	/**
@@ -182,7 +197,7 @@ public final class TInputContext
 	 */
 	@Deprecated(forRemoval = true)
 	public static final TInputContext ofMouseRelease(double mouseX, double mouseY, int button) {
-		return new TInputContext(InputType.MOUSE_RELEASE, null, null, null, null, mouseX, mouseY, button, null, null, null, null);
+		return new TInputContext(InputType.MOUSE_RELEASE, null, null, null, null, mouseX, mouseY, button, null, null, null, null, false);
 	}
 
 	/**
@@ -193,7 +208,7 @@ public final class TInputContext
 	 * @param modifiers Mouse button modifiers.
 	 */
 	public static final TInputContext ofMouseRelease(double mouseX, double mouseY, int button, int modifiers) {
-		return new TInputContext(InputType.MOUSE_RELEASE, null, null, modifiers, null, mouseX, mouseY, button, null, null, null, null);
+		return new TInputContext(InputType.MOUSE_RELEASE, null, null, modifiers, null, mouseX, mouseY, button, null, null, null, null, false);
 	}
 
 	/**
@@ -202,7 +217,7 @@ public final class TInputContext
 	 * @param mouseY Mouse Y position.
 	 */
 	public static final TInputContext ofMouseMove(double mouseX, double mouseY) {
-		return new TInputContext(InputType.MOUSE_MOVE, null, null, null, null, mouseX, mouseY, null, null, null, null, null);
+		return new TInputContext(InputType.MOUSE_MOVE, null, null, null, null, mouseX, mouseY, null, null, null, null, null, false);
 	}
 
 	/**
@@ -213,7 +228,7 @@ public final class TInputContext
 	 * @param scrollY Vertical scroll amount.
 	 */
 	public static final TInputContext ofMouseScroll(double mouseX, double mouseY, double scrollX, double scrollY) {
-		return new TInputContext(InputType.MOUSE_SCROLL, null, null, null, null, mouseX, mouseY, null, scrollX, scrollY, null, null);
+		return new TInputContext(InputType.MOUSE_SCROLL, null, null, null, null, mouseX, mouseY, null, scrollX, scrollY, null, null, false);
 	}
 
 	/**
@@ -225,7 +240,7 @@ public final class TInputContext
 	 * @param deltaY The mouse movement's delta Y.
 	 */
 	public static final TInputContext ofMouseDrag(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-		return new TInputContext(InputType.MOUSE_DRAG, null, null, null, null, mouseX, mouseY, button, null, null, deltaX, deltaY);
+		return new TInputContext(InputType.MOUSE_DRAG, null, null, null, null, mouseX, mouseY, button, null, null, deltaX, deltaY, false);
 	}
 	// ==================================================
 	/**
@@ -288,6 +303,12 @@ public final class TInputContext
 	 * @see InputType#MOUSE_RELEASE
 	 */
 	public final @Nullable Integer getMouseButton() { return this.mouseButton; }
+
+	/**
+	 * Returns {@code true} if the game recognized this mouse press as a double-click.
+	 * @see InputType#MOUSE_PRESS
+	 */
+	public final boolean isDoubleClick() { return this.doubleClick; }
 
 	/**
 	 * @see InputType#MOUSE_SCROLL
