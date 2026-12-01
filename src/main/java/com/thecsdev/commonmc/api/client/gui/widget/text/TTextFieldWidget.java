@@ -11,14 +11,17 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.IMEPreeditOverlay;
 import net.minecraft.client.gui.components.TextCursorUtils;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.StringUtil;
 import net.minecraft.util.Util;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.text.BreakIterator;
 import java.util.Objects;
@@ -48,6 +51,8 @@ public final class TTextFieldWidget extends TElement
 	private int  anchor;    //utf-16 index of the fixed end of the selection
 	private int  scrollX;   //horizontal text offset in gui pixels
 	private long caretTime; //start time of the caret blink (ms)
+	// --------------------------------------------------
+	private @Nullable IMEPreeditOverlay imePreeditOverlay;
 	// ==================================================
 	public TTextFieldWidget() {
 		focusableProperty().set(true, TTextFieldWidget.class);
@@ -102,7 +107,8 @@ public final class TTextFieldWidget extends TElement
 		this.scrollX = Math.clamp(this.scrollX, 0, Math.max(0, font.width(line) - visibleW));
 		if(caretX < this.scrollX) this.scrollX = caretX;
 		else if(caretX - this.scrollX > visibleW) this.scrollX = caretX - visibleW;
-		final int x = viewport.x - this.scrollX;
+		final int x       = viewport.x - this.scrollX;
+		final int cursorX = x + caretX;
 
 		//draw text and "typing caret"
 		pencil.pushScissors(viewport.x, viewport.y, viewport.width, viewport.height);
@@ -114,7 +120,6 @@ public final class TTextFieldWidget extends TElement
 				//draw the text selection highlight
 				if(isFocused() && this.anchor != this.caret) {
 					final int anchorX = x + measureTextPrefix(font, value, this.anchor);
-					final int cursorX = x + caretX;
 					gfx.fill(Math.min(anchorX, cursorX), y - 1, Math.max(anchorX, cursorX), y + font.lineHeight, 0xFF345989);
 				}
 				//draw the text
@@ -122,10 +127,21 @@ public final class TTextFieldWidget extends TElement
 			}
 
 			//typing caret / text cursor
-			if(isFocused() && TextCursorUtils.isCursorVisible(Util.getMillis() - this.caretTime))
-				TextCursorUtils.extractInsertCursor(gfx, x + caretX, y, 0xFFFFFFFF, font.lineHeight);
+			if(isFocused() && this.imePreeditOverlay == null && TextCursorUtils.isCursorVisible(Util.getMillis() - this.caretTime))
+				TextCursorUtils.extractInsertCursor(gfx, cursorX, y, 0xFFFFFFFF, font.lineHeight);
 		}
 		finally { pencil.popScissors(); }
+
+		//position the IME preview at the typing caret
+		final var screen = screenProperty().get();
+		final var client = Minecraft.getInstance();
+		if(screen == null || client.gui.overlay() != null || !isFocused())
+			return; //do nothing in this case
+		if(this.imePreeditOverlay != null) {
+			this.imePreeditOverlay.updateInputPosition(cursorX, y);
+			gfx.setPreeditOverlay(this.imePreeditOverlay);
+		}
+		else client.textInputManager().setTextInputArea(cursorX, y, cursorX + 1, y + font.lineHeight + 1);
 	}
 	// --------------------------------------------------
 	@SuppressWarnings({"DataFlowIssue", "DuplicateExpressions"}) //intentional
@@ -272,6 +288,17 @@ public final class TTextFieldWidget extends TElement
 	}
 	// --------------------------------------------------
 	protected final @Override void focusGainedCallback() { this.caretTime = Util.getMillis(); }
+	// --------------------------------------------------
+	public final @Override boolean imePreeditCallback(@Nullable PreeditEvent event) {
+		//do nothing if not focusable or visible
+		if(event != null && (!isFocusable() || !isVisible())) return false;
+		//update IME preview, reset caret blink
+		final var font = this.font.get();
+		this.imePreeditOverlay = (event == null) ? null : new IMEPreeditOverlay(event, font, font.lineHeight + 1);
+		this.caretTime         = Util.getMillis();
+		//callback was handled; return true
+		return true;
+	}
 	// ==================================================
 	/**
 	 * Moves the caret and collapses the selection at the new position.

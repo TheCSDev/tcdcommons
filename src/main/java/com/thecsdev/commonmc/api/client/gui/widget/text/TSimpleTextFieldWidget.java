@@ -33,6 +33,7 @@ import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_BACKSPACE;
  * @apiNote Uses unoptimal practices that cost extra memory and performance.
  */
 @Environment(EnvType.CLIENT)
+@Deprecated(forRemoval = true, since = "5.10.0")
 public final class TSimpleTextFieldWidget extends TClickableWidget
 {
 	// ==================================================
@@ -159,7 +160,7 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 		//(this check is redundant but is there just in case)
 		final var screen = screenProperty().get();
 		final var client = Minecraft.getInstance();
-		if(screen == null || client.gui.overlay() != null || !screen.isOpen() || !isFocused() || !isFocusable())
+		if(screen == null || client.gui.overlay() != null || !isFocused())
 			return;
 
 		//anchor the preedit overlay at the end of the displayed text
@@ -193,9 +194,12 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 	}
 
 	public final @Override boolean imePreeditCallback(@Nullable PreeditEvent event) {
-		if(event != null && !isFocusable()) return false;
+		//do nothing if not focusable or visible
+		if(event != null && (!isFocusable() || !isVisible())) return false;
+		//update IME preview
 		final var font = this.font.get();
 		this.imePreeditOverlay = (event == null) ? null : new IMEPreeditOverlay(event, font, font.lineHeight + 1);
+		//callback was handled; return true
 		return true;
 	}
 	// ==================================================
