@@ -1,6 +1,7 @@
 package com.thecsdev.commonmc.api.client.gui.widget.text;
 
 import com.thecsdev.common.math.Bounds2i;
+import com.thecsdev.common.properties.IntegerProperty;
 import com.thecsdev.common.properties.NotNullProperty;
 import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.render.TGuiGraphics;
@@ -41,11 +42,10 @@ import static org.lwjgl.sdl.SDLScancode.*;
 public final class TTextFieldWidget extends TElement
 {
 	// ==================================================
-	private static final int TEXT_PADDING = 4;
-	// --------------------------------------------------
 	private final NotNullProperty<Font>      font        = new NotNullProperty<>(Minecraft.getInstance().font);
 	private final NotNullProperty<Component> placeholder = new NotNullProperty<>(Component.empty());
 	private final NotNullProperty<String>    text        = new NotNullProperty<>("");
+	private final IntegerProperty            textPadding = new IntegerProperty(4);
 	// --------------------------------------------------
 	private int  caret;     //utf-16 index of the caret
 	private int  anchor;    //utf-16 index of the fixed end of the selection
@@ -57,6 +57,7 @@ public final class TTextFieldWidget extends TElement
 	public TTextFieldWidget() {
 		focusableProperty().set(true, TTextFieldWidget.class);
 		this.text.addChangeListener((_, _, n) -> moveCaret(n, this.caret));
+		this.textPadding.addFilter(n -> Math.max(0, n), TTextFieldWidget.class);
 	}
 	// ==================================================
 	/**
@@ -73,14 +74,22 @@ public final class TTextFieldWidget extends TElement
 	 * The {@link NotNullProperty} holding the placeholder shown when the field is empty.
 	 */
 	public final NotNullProperty<Component> placeholderProperty() { return this.placeholder; }
+
+	/**
+	 * The horizontal text padding in GUI pixels.
+	 * @apiNote Defaults to {@code 4} and cannot be negative.
+	 */
+	public final IntegerProperty textPaddingProperty() { return this.textPadding; }
 	// --------------------------------------------------
 	/**
 	 * Returns the bounds available for drawing the text and the placeholder.
-	 * @apiNote Excludes this text field's border and {@link #TEXT_PADDING}.
+	 * @apiNote Excludes this text field's border and {@link #textPaddingProperty()}.
 	 */
 	private final @NotNull Bounds2i getTextBounds() {
-		final var bb = getBounds();
-		return new Bounds2i(bb.x + TEXT_PADDING, bb.y + 1, Math.max(0, bb.width - TEXT_PADDING * 2), Math.max(0, bb.height - 2));
+		final var bb      = getBounds();
+		final int padding = Math.min(this.textPadding.getI(), Math.max(0, bb.width));
+		final int width   = Math.max(0, bb.width - padding - padding);
+		return new Bounds2i(bb.x + padding, bb.y + 1, width, Math.max(0, bb.height - 2));
 	}
 	// ==================================================
 	public final @Override @NotNull CursorType getCursor() { return isFocusable() ? IBEAM : NOT_ALLOWED; }
