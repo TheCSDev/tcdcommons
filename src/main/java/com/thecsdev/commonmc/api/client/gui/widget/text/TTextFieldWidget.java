@@ -11,18 +11,22 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.TextCursorUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.StringUtil;
+import net.minecraft.util.Util;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Objects;
 
 import static com.thecsdev.commonmc.api.client.gui.panel.TPanelElement.COLOR_OUTLINE;
 import static com.thecsdev.commonmc.api.client.gui.panel.TPanelElement.COLOR_OUTLINE_FOCUSED;
 import static com.thecsdev.commonmc.api.client.gui.util.CursorType.IBEAM;
 import static com.thecsdev.commonmc.api.client.gui.util.CursorType.NOT_ALLOWED;
 import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LEFT;
-import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_BACKSPACE;
+import static org.lwjgl.sdl.SDLScancode.*;
 
 /**
  * A single-line text input widget.
@@ -36,9 +40,14 @@ public final class TTextFieldWidget extends TElement
 	private final NotNullProperty<Font>      font        = new NotNullProperty<>(Minecraft.getInstance().font);
 	private final NotNullProperty<Component> placeholder = new NotNullProperty<>(Component.empty());
 	private final NotNullProperty<String>    text        = new NotNullProperty<>("");
+	// --------------------------------------------------
+	private int  caret;     //utf-16 index of the caret
+	private int  scrollX;   //horizontal text offset in gui pixels
+	private long caretTime; //start time of the caret blink (ms)
 	// ==================================================
 	public TTextFieldWidget() {
 		focusableProperty().set(true, TTextFieldWidget.class);
+		this.text.addChangeListener((_, _, n) -> moveCaret(n, this.caret));
 	}
 	// ==================================================
 	/**
@@ -55,7 +64,7 @@ public final class TTextFieldWidget extends TElement
 	 * The {@link NotNullProperty} holding the placeholder shown when the field is empty.
 	 */
 	public final NotNullProperty<Component> placeholderProperty() { return this.placeholder; }
-	// ==================================================
+	// --------------------------------------------------
 	/**
 	 * Returns the bounds available for drawing the text and the placeholder.
 	 * @apiNote Excludes this text field's border and {@link #TEXT_PADDING}.
@@ -82,12 +91,26 @@ public final class TTextFieldWidget extends TElement
 		final var value = this.text.get();
 		final int y     = viewport.y + (viewport.height - font.lineHeight) / 2;
 
-		//draw text
+		//reserve one pixel at the right edge so the caret doesn't get clipped
+		final var line     = FormattedCharSequence.forward(value, Style.EMPTY);
+		final int caretX   = font.width(FormattedCharSequence.forward(value.substring(0, this.caret), Style.EMPTY));
+		final int visibleW = viewport.width - 1;
+		this.scrollX = Math.clamp(this.scrollX, 0, Math.max(0, font.width(line) - visibleW));
+		if(caretX < this.scrollX) this.scrollX = caretX;
+		else if(caretX - this.scrollX > visibleW) this.scrollX = caretX - visibleW;
+		final int x = viewport.x - this.scrollX;
+
+		//draw text and "typing caret"
 		pencil.pushScissors(viewport.x, viewport.y, viewport.width, viewport.height);
 		try {
+			//text and placeholder
 			if(value.isEmpty())
 				gfx.text(font, this.placeholder.get(), viewport.x, y, 0x55FFFFFF, false);
-			else gfx.text(font, FormattedCharSequence.forward(value, Style.EMPTY), viewport.x, y, 0xFFFFFFFF, false);
+			else gfx.text(font, line, x, y, 0xFFFFFFFF, false);
+
+			//typing caret / text cursor
+			if(isFocused() && TextCursorUtils.isCursorVisible(Util.getMillis() - this.caretTime))
+				TextCursorUtils.extractInsertCursor(gfx, x + caretX, y, 0xFFFFFFFF, font.lineHeight);
 		}
 		finally { pencil.popScissors(); }
 	}
@@ -110,27 +133,71 @@ public final class TTextFieldWidget extends TElement
 		//handle input based on type
 		final var    value = this.text.get();
 		final String next;
+		final int    nextCaret;
 		switch(context.getInputType())
 		{
 			//handle textual character typing
 			case CHAR_TYPE -> {
 				final int codePoint = context.getCodePoint();
 				if(!StringUtil.isAllowedChatCharacter(codePoint)) return false;
-				next = value + Character.toString(codePoint);
+				final var typed = Character.toString(codePoint);
+				next      = value.substring(0, this.caret) + typed + value.substring(this.caret);
+				nextCaret = this.caret + typed.length();
 			}
-			//handle backspace key
+			//move the caret or remove one code point on either side of it
 			case KEY_PRESS -> {
-				if(context.getScanCode() != SDL_SCANCODE_BACKSPACE) return false;
-				if(value.isEmpty()) return true;
-				next = value.substring(0, value.offsetByCodePoints(value.length(), -1));
+				final int key = context.getScanCode();
+				switch(key) {
+					case SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT -> {
+						moveCaret(value, Util.offsetByCodepoints(value, this.caret, key == SDL_SCANCODE_LEFT ? -1 : 1));
+						return true;
+					}
+					case SDL_SCANCODE_HOME, SDL_SCANCODE_END -> {
+						moveCaret(value, key == SDL_SCANCODE_HOME ? 0 : value.length());
+						return true;
+					}
+					case SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_DELETE -> {
+						final int edge = Util.offsetByCodepoints(value, this.caret, key == SDL_SCANCODE_BACKSPACE ? -1 : 1);
+						if(edge == this.caret) return true;
+						nextCaret = Math.min(edge, this.caret);
+						next = value.substring(0, nextCaret) + value.substring(Math.max(edge, this.caret));
+					}
+					default -> { return false; }
+				}
 			}
 			default -> { return false; }
 		}
 
 		//update text value and return
 		this.text.set(next, TTextFieldWidget.class);
-		if(!value.equals(this.text.get())) TGuiUtils.playGuiTypingSound();
+		final var accepted = this.text.get();
+		if(!value.equals(accepted)) {
+			moveCaret(accepted, nextCaret);
+			TGuiUtils.playGuiTypingSound();
+		}
 		return true;
+	}
+	// --------------------------------------------------
+	protected final @Override void focusGainedCallback() { this.caretTime = Util.getMillis(); }
+	// ==================================================
+	/**
+	 * Moves the caret to a UTF-16 index in the given text and restarts its blink.
+	 * @param value The text in which to place the caret.
+	 * @param index The desired UTF-16 index, clamped to the text's bounds.
+	 * @apiNote The caret is kept outside surrogate pairs.
+	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
+	 */
+	private final void moveCaret(@NotNull String value, int index) throws NullPointerException
+	{
+		//not null requirement
+		Objects.requireNonNull(value);
+		//move
+		index = Math.clamp(index, 0, value.length());
+		if(index > 0 && index < value.length() && Character.isSurrogatePair(value.charAt(index - 1), value.charAt(index)))
+			index--;
+		//update values
+		this.caret     = index;
+		this.caretTime = Util.getMillis();
 	}
 	// ==================================================
 }
