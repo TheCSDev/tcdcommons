@@ -40,6 +40,7 @@ import static com.thecsdev.commonmc.api.client.gui.panel.TPanelElement.COLOR_OUT
  * @apiNote This conveniently also serves as an internal debug screen.
  */
 @Environment(EnvType.CLIENT)
+@SuppressWarnings("removal")
 public final @ApiStatus.Internal class TTestScreen extends TScreenPlus implements ILastScreenProvider
 {
 	// ==================================================

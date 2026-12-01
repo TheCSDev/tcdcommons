@@ -160,7 +160,7 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 		//(this check is redundant but is there just in case)
 		final var screen = screenProperty().get();
 		final var client = Minecraft.getInstance();
-		if(screen == null || client.gui.overlay() != null || !isFocused())
+		if(screen == null || !screen.isOpen() || client.gui.overlay() != null || !isFocused())
 			return;
 
 		//anchor the preedit overlay at the end of the displayed text
