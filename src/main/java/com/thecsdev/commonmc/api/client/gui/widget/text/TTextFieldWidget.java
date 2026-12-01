@@ -93,7 +93,7 @@ public final class TTextFieldWidget extends TElement
 
 		//reserve one pixel at the right edge so the caret doesn't get clipped
 		final var line     = FormattedCharSequence.forward(value, Style.EMPTY);
-		final int caretX   = font.width(FormattedCharSequence.forward(value.substring(0, this.caret), Style.EMPTY));
+		final int caretX   = measureTextPrefix(font, value, this.caret);
 		final int visibleW = viewport.width - 1;
 		this.scrollX = Math.clamp(this.scrollX, 0, Math.max(0, font.width(line) - visibleW));
 		if(caretX < this.scrollX) this.scrollX = caretX;
@@ -124,9 +124,16 @@ public final class TTextFieldWidget extends TElement
 		if(phase != TInputContext.InputDiscoveryPhase.MAIN || !isFocusable())
 			return false;
 
-		//return 'true' for mouse press, to capture focus
-		if(context.getInputType() == TInputContext.InputType.MOUSE_PRESS)
-			return context.getMouseButton() == SDL_BUTTON_LEFT && isHovered();
+		//place the caret before this element gains focus when clicked-on
+		if(context.getInputType() == TInputContext.InputType.MOUSE_PRESS) {
+			//check for mouse button and if explicitly hovered
+			if(context.getMouseButton() != SDL_BUTTON_LEFT || !isHovered())
+				return false;
+			//move caret
+			final var value = this.text.get();
+			moveCaret(value, findCaretAt(value, context.getMouseX()));
+			return true;
+		}
 		//do nothing if not focused or visible
 		else if(!isFocused() || !isVisible()) return false;
 
@@ -198,6 +205,40 @@ public final class TTextFieldWidget extends TElement
 		//update values
 		this.caret     = index;
 		this.caretTime = Util.getMillis();
+	}
+	// --------------------------------------------------
+	/**
+	 * Returns the (UTF-16) caret position nearest to the given mouse X coordinate.
+	 * @param value The text currently displayed in the field.
+	 * @param mouseX The mouse X coordinate in screen space.
+	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
+	 */
+	private final int findCaretAt(@NotNull String value, double mouseX) throws NullPointerException
+	{
+		//not null requirement
+		Objects.requireNonNull(value);
+
+		final double x = mouseX - getTextBounds().x + this.scrollX;
+		if(x <= 0 || value.isEmpty()) return 0;
+
+		final var font = this.font.get();
+		final int left = font.getSplitter().plainIndexAtWidth(value, (int) x, Style.EMPTY);
+		if(left == value.length()) return left;
+
+		final int    right  = value.offsetByCodePoints(left, 1);
+		final double middle = (measureTextPrefix(font, value, left) + (double) measureTextPrefix(font, value, right)) / 2;
+		return (x < middle) ? left : right;
+	}
+	// ==================================================
+	/**
+	 * Returns width of the text before a caret position using the same literal text as rendering.
+	 * @param font The font used to draw the text.
+	 * @param value The full text of the field.
+	 * @param index The UTF-16 index at which to stop measuring.
+	 * @throws NullPointerException If a {@link NotNull} argument is {@code null}.
+	 */
+	private static final int measureTextPrefix(@NotNull Font font, @NotNull String value, int index) throws NullPointerException {
+		return font.width(FormattedCharSequence.forward(value.substring(0, index), Style.EMPTY));
 	}
 	// ==================================================
 }
