@@ -20,7 +20,7 @@ import com.thecsdev.commonmc.api.client.gui.util.TInputContext;
 import com.thecsdev.commonmc.api.client.gui.widget.TButtonWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.TDropdownWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.TScrollBarWidget;
-import com.thecsdev.commonmc.api.client.gui.widget.text.TSimpleTextFieldWidget;
+import com.thecsdev.commonmc.api.client.gui.widget.text.TTextFieldWidget;
 import com.thecsdev.commonmc.resource.TLanguage;
 import com.thecsdev.commonmc.resource.TSprites;
 import net.fabricmc.api.EnvType;
@@ -761,7 +761,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 		// --------------------------------------------------
 		private final TLabelElement               lbl_filename;
 		private final TLabelElement               lbl_filetype;
-		private final TSimpleTextFieldWidget      in_filename;
+		private final TTextFieldWidget            in_filename;
 		private final TDropdownWidget<PathFilter> dd_filefilter;
 		private final TButtonWidget.Paintable     btn_cancel;
 		private final TButtonWidget.Paintable     btn_accept;
@@ -769,7 +769,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 		public ActionPanel()
 		{
 			//initialize fields
-			this.in_filename   = new TSimpleTextFieldWidget();
+			this.in_filename   = new TTextFieldWidget();
 			this.dd_filefilter = new TDropdownWidget<>(this.controller.getFilter());
 			this.btn_cancel    = new TButtonWidget.Paintable(0x50440000, 0x50FFFFFF, 0xFFAAFFFF);
 			this.btn_accept    = new TButtonWidget.Paintable(0x50004400, 0x50FFFFFF, 0xFFAAFFFF);
@@ -786,8 +786,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 			this.in_filename.placeholderProperty().set(
 					TLanguage.gui_fileChooser_action_fileName(),
 					ActionPanel.class);
-			this.in_filename.getTextLabel().textScaleProperty().set(0.8, ActionPanel.class);
-			this.in_filename.getPlaceholderLabel().textScaleProperty().set(0.8, ActionPanel.class);
+			this.in_filename.textScaleProperty().set(0.8, ActionPanel.class);
 
 			this.dd_filefilter.getLabel().textScaleProperty().set(0.8, ActionPanel.class);
 			this.dd_filefilter.getLabel().textAlignmentProperty().set(CompassDirection.WEST, ActionPanel.class);
