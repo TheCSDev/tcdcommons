@@ -237,8 +237,9 @@ public final class TTextFieldWidget extends TElement
 			{
 				//prerequisites
 				final int     key    = context.getScanCode();
-				final boolean extend = hasShiftModifier(context);
+				final boolean extend = hasShiftModifier(context); //for extending the selection
 				final var     event  = new KeyEvent(key, context.getKeyCode(), context.getModifiers());
+				final boolean byWord = event.hasControlDown() && !event.hasAltDown(); //for word navigation and deletion
 
 				//[Ctrl + A] selecting all
 				if(event.isSelectAll()) {
@@ -271,7 +272,7 @@ public final class TTextFieldWidget extends TElement
 					{
 						final boolean isLeft = (key == SDL_SCANCODE_LEFT);
 						//[Ctrl + Left/Right] navigation + holding [Shift] to select
-						if(event.hasControlDown() && !event.hasAltDown()) {
+						if(byWord) {
 							moveCaret(value, findWordStep(value, this.caret, isLeft), extend);
 							return true;
 						}
@@ -295,8 +296,11 @@ public final class TTextFieldWidget extends TElement
 							next = value.substring(0, start) + value.substring(end);
 							break;
 						}
-						//deleting via backspace/delete keys
-						final int edge = Util.offsetByCodepoints(value, this.caret, key == SDL_SCANCODE_BACKSPACE ? -1 : 1);
+						//delete a code point or word
+						final boolean isLeft = (key == SDL_SCANCODE_BACKSPACE);
+						final int     edge   = byWord ?
+								findWordStep(value, this.caret, isLeft) :
+								Util.offsetByCodepoints(value, this.caret, isLeft ? -1 : 1);
 						if(edge == this.caret) return true;
 						nextCaret = Math.min(edge, this.caret);
 						next      = value.substring(0, nextCaret) + value.substring(Math.max(edge, this.caret));
