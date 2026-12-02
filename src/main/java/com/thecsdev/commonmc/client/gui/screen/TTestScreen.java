@@ -70,7 +70,7 @@ public final @ApiStatus.Internal class TTestScreen extends TScreenPlus implement
 		final var btn1 = new TButtonWidget();
 		btn1.getLabel().setText(Component.literal("Test file chooser"));
 		btn1.setBounds(10, 10, 150, 20);
-		btn1.eClicked.addListener(__ -> {
+		btn1.eClicked.addListener(_ -> {
 			final var screen = new TFileChooserScreen.Builder(TFileChooserScreen.Mode.CREATE_FILE)
 					.setLastScreen(getAsScreen())
 					.addPathFilter(TFileChooserScreen.PathFilter.ALL)
@@ -116,11 +116,23 @@ public final @ApiStatus.Internal class TTestScreen extends TScreenPlus implement
 		in_text.placeholderProperty().set(Component.literal("Type here..."), TTestScreen.class);
 		panel.add(in_text);
 
-		//test text field widget
+		//test text field widgets
 		final var in_text_full = new TTextFieldWidget();
 		in_text_full.setBounds(10, 130, 200, 20);
 		in_text_full.placeholderProperty().set(Component.literal("New text field..."), TTestScreen.class);
 		panel.add(in_text_full);
+
+		final var in_text_small = new TTextFieldWidget();
+		in_text_small.setBounds(10, 160, 200, 15);
+		in_text_small.placeholderProperty().set(Component.literal("Another text field..."), TTestScreen.class);
+		in_text_small.textScaleProperty().set(0.8, TTestScreen.class);
+		panel.add(in_text_small);
+
+		final var in_text_large = new TTextFieldWidget();
+		in_text_large.setBounds(10, 185, 200, 24);
+		in_text_large.placeholderProperty().set(Component.literal("YOUR TOO BIG"), TTestScreen.class);
+		in_text_large.textScaleProperty().set(1.5, TTestScreen.class);
+		panel.add(in_text_large);
 
 		//test statistics
 		initEnityStats(panel);

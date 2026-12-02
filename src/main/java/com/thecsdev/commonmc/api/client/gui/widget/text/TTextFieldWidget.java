@@ -1,6 +1,7 @@
 package com.thecsdev.commonmc.api.client.gui.widget.text;
 
 import com.thecsdev.common.math.Bounds2i;
+import com.thecsdev.common.properties.DoubleProperty;
 import com.thecsdev.common.properties.IntegerProperty;
 import com.thecsdev.common.properties.NotNullProperty;
 import com.thecsdev.commonmc.api.client.gui.TElement;
@@ -48,11 +49,12 @@ public final class TTextFieldWidget extends TElement
 	private final NotNullProperty<Component> placeholder = new NotNullProperty<>(Component.empty());
 	private final NotNullProperty<String>    text        = new NotNullProperty<>("");
 	private final IntegerProperty            textPadding = new IntegerProperty(4);
+	private final DoubleProperty             textScale   = new DoubleProperty(1d);
 	// --------------------------------------------------
-	private int  caret;     //utf-16 index of the caret
-	private int  anchor;    //utf-16 index of the fixed end of the selection
-	private int  scrollX;   //horizontal text offset in gui pixels
-	private long caretTime; //start time of the caret blink (ms)
+	private int    caret;     //utf-16 index of the caret
+	private int    anchor;    //utf-16 index of the fixed end of the selection
+	private double scrollX;   //horizontal text offset in font units
+	private long   caretTime; //start time of the caret blink (ms)
 	// --------------------------------------------------
 	private @Nullable IMEPreeditOverlay  imePreeditOverlay = null;
 	private final     TMultiClickTracker clickTracker      = new TMultiClickTracker();
@@ -69,6 +71,7 @@ public final class TTextFieldWidget extends TElement
 			moveCaret(n, this.caret);
 		});
 		this.textPadding.addFilter(n -> Math.max(0, n), TTextFieldWidget.class);
+		this.textScale.addFilter(n -> n.floatValue() > 0 && Float.isFinite(n.floatValue()) ? n : 1d, TTextFieldWidget.class);
 	}
 	// ==================================================
 	/**
@@ -91,6 +94,11 @@ public final class TTextFieldWidget extends TElement
 	 * @apiNote Defaults to {@code 4} and cannot be negative.
 	 */
 	public final IntegerProperty textPaddingProperty() { return this.textPadding; }
+
+	/**
+	 * The visual scale of the text, placeholder, selection, and caret.
+	 */
+	public final DoubleProperty textScaleProperty() { return this.textScale; }
 	// --------------------------------------------------
 	/**
 	 * Returns the bounds available for drawing the text and the placeholder.
@@ -115,55 +123,66 @@ public final class TTextFieldWidget extends TElement
 		//prerequisites
 		final var viewport = getTextBounds();
 		if(viewport.width <= 0 || viewport.height <= 0) return;
-		final var gfx   = pencil.getNative();
-		final var font  = this.font.get();
-		final var value = this.text.get();
-		final int y     = viewport.y + (viewport.height - font.lineHeight) / 2;
+		final var   gfx    = pencil.getNative();
+		final var   font   = this.font.get();
+		final var   value  = this.text.get();
+		final float scale  = this.textScale.getF();
+		final int   y      = viewport.y + (int) ((viewport.height - font.lineHeight * scale) / 2);
 
-		//reserve one pixel at the right edge so the caret doesn't get clipped
-		final var line     = FormattedCharSequence.forward(value, Style.EMPTY);
-		final int caretX   = measureTextPrefix(font, value, this.caret);
-		final int visibleW = viewport.width - 1;
+		//horizontal scrolling in font units, with room for the caret
+		final var    line     = FormattedCharSequence.forward(value, Style.EMPTY);
+		final int    caretX   = measureTextPrefix(font, value, this.caret);
+		final double visibleW = Math.max(0, viewport.width / (double) scale - 1);
 		this.scrollX = Math.clamp(this.scrollX, 0, Math.max(0, font.width(line) - visibleW));
-		if(caretX < this.scrollX) this.scrollX = caretX;
+		if(caretX < this.scrollX)                 this.scrollX = caretX;
 		else if(caretX - this.scrollX > visibleW) this.scrollX = caretX - visibleW;
-		final int x       = viewport.x - this.scrollX;
-		final int cursorX = x + caretX;
+		final float x = (float) (viewport.x - this.scrollX * scale);
 
 		//draw text and "typing caret"
 		pencil.pushScissors(viewport.x, viewport.y, viewport.width, viewport.height);
+		final var matrix = pencil.getNativeMatrices();
+		matrix.pushMatrix();
 		try
 		{
+			//transform the matrix stack
+			matrix.translate(x, y);
+			matrix.scale(scale, scale);
+
 			//draw the placeholder text
 			if(value.isEmpty())
-				gfx.text(font, this.placeholder.get(), viewport.x, y, 0x55FFFFFF, false);
+				gfx.text(font, this.placeholder.get(), 0, 0, 0x55FFFFFF, false);
 			else
 			{
 				//draw the text selection highlight
 				if(isFocused() && this.anchor != this.caret) {
-					final int anchorX = x + measureTextPrefix(font, value, this.anchor);
-					gfx.fill(Math.min(anchorX, cursorX), y - 1, Math.max(anchorX, cursorX), y + font.lineHeight, 0xFF345989);
+					final int anchorX = measureTextPrefix(font, value, this.anchor);
+					gfx.fill(Math.min(anchorX, caretX), -1, Math.max(anchorX, caretX), font.lineHeight, 0xFF345989);
 				}
 				//draw the text
-				gfx.text(font, line, x, y, 0xFFFFFFFF, false);
+				gfx.text(font, line, 0, 0, 0xFFFFFFFF, false);
 			}
 
 			//typing caret / text cursor
 			if(isFocused() && this.imePreeditOverlay == null && TextCursorUtils.isCursorVisible(Util.getMillis() - this.caretTime))
-				TextCursorUtils.extractInsertCursor(gfx, cursorX, y, 0xFFFFFFFF, font.lineHeight);
+				TextCursorUtils.extractInsertCursor(gfx, caretX, 0, 0xFFFFFFFF, font.lineHeight);
 		}
-		finally { pencil.popScissors(); }
+		finally {
+			matrix.popMatrix();
+			pencil.popScissors();
+		}
 
 		//position the IME preview at the typing caret
 		final var screen = screenProperty().get();
 		final var client = Minecraft.getInstance();
 		if(screen == null || !screen.isOpen() || client.gui.overlay() != null || !isFocused())
 			return; //do nothing in this case
+		final int cursorX = Math.round(x + caretX * scale);
 		if(this.imePreeditOverlay != null) {
 			this.imePreeditOverlay.updateInputPosition(cursorX, y);
 			gfx.setPreeditOverlay(this.imePreeditOverlay);
 		}
-		else client.textInputManager().setTextInputArea(cursorX, y, cursorX + 1, y + font.lineHeight + 1);
+		else client.textInputManager().setTextInputArea(cursorX, y,
+				cursorX + Math.max(1, Math.round(scale)), y + Math.max(1, Math.round((font.lineHeight + 1) * scale)));
 	}
 	// --------------------------------------------------
 	@SuppressWarnings({"DataFlowIssue", "DuplicateExpressions"}) //intentional
@@ -410,13 +429,16 @@ public final class TTextFieldWidget extends TElement
 		//not null requirement
 		Objects.requireNonNull(value);
 
-		final double x = mouseX - getTextBounds().x + this.scrollX;
+		//mouse position relative to the start of the text, in font units
+		final double x = (mouseX - getTextBounds().x) / this.textScale.getF() + this.scrollX;
 		if(x <= 0 || value.isEmpty()) return 0;
 
+		//left edge of the clicked glyph, or the end of the text
 		final var font = this.font.get();
 		final int left = font.getSplitter().plainIndexAtWidth(value, (int) x, Style.EMPTY);
 		if(!nearest || left == value.length()) return left;
 
+		//nearest caret position for a click or drag
 		final int    right  = value.offsetByCodePoints(left, 1);
 		final double middle = (measureTextPrefix(font, value, left) + (double) measureTextPrefix(font, value, right)) / 2;
 		return (x < middle) ? left : right;
