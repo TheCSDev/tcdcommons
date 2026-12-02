@@ -8,6 +8,7 @@ import com.thecsdev.commonmc.api.client.gui.render.TGuiGraphics;
 import com.thecsdev.commonmc.api.client.gui.util.CursorType;
 import com.thecsdev.commonmc.api.client.gui.util.TGuiUtils;
 import com.thecsdev.commonmc.api.client.gui.util.TInputContext;
+import com.thecsdev.commonmc.api.client.gui.util.TMultiClickTracker;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -52,7 +53,8 @@ public final class TTextFieldWidget extends TElement
 	private int  scrollX;   //horizontal text offset in gui pixels
 	private long caretTime; //start time of the caret blink (ms)
 	// --------------------------------------------------
-	private @Nullable IMEPreeditOverlay imePreeditOverlay;
+	private @Nullable IMEPreeditOverlay  imePreeditOverlay = null;
+	private final     TMultiClickTracker clickTracker      = new TMultiClickTracker();
 	// ==================================================
 	public TTextFieldWidget() {
 		focusableProperty().set(true, TTextFieldWidget.class);
@@ -166,15 +168,29 @@ public final class TTextFieldWidget extends TElement
 		if(context.getInputType() == TInputContext.InputType.MOUSE_PRESS)
 		{
 			//check for mouse button and if explicitly hovered
-			if(context.getMouseButton() != SDL_BUTTON_LEFT || !isHovered())
+			if(!isHovered()) return false;
+			else if(context.getMouseButton() != SDL_BUTTON_LEFT) {
+				this.clickTracker.reset();
 				return false;
+			}
 
-			//word selection and caret placement
-			final var     value   = this.text.get();
-			final boolean doubled = isFocused() && context.isDoubleClick();
-			final int     index   = findCaretAt(value, context.getMouseX(), !doubled);
-			if(doubled) selectWordAt(value, index);
-			else moveCaret(value, index, isFocused() && hasShiftModifier(context));
+			//track the click sequence
+			final boolean focused = isFocused();
+			final boolean shift   = hasShiftModifier(context);
+			if(!focused || shift) this.clickTracker.reset();
+			if(!shift)
+				this.clickTracker.recordClick(SDL_BUTTON_LEFT, context.getMouseX(), context.getMouseY());
+
+			//line selection, word selection, and caret placement
+			final var value = this.text.get();
+			if(this.clickTracker.isClickCount(3)) //triple-click selects everything
+				selectAll(); //NOTE - if this element ever gains multiline capabilities, switch this with selecting entire line
+			else if(this.clickTracker.isClickCount(2)) //double-click selects a single word
+				selectWordAt(value, findCaretAt(value, context.getMouseX(), false));
+			else //other clicks just reposition the caret
+				moveCaret(value, findCaretAt(value, context.getMouseX(), true), focused && shift);
+
+			//done, event handled - return
 			return true;
 		}
 		//do nothing if not focused or visible
@@ -188,10 +204,18 @@ public final class TTextFieldWidget extends TElement
 		final int    nextCaret;
 		switch(context.getInputType())
 		{
-			//the wrapper keeps sending drag events to the field after the mouse leaves it
+			//handle mouse dragging
 			case MOUSE_DRAG ->
 			{
-				if(context.getMouseButton() != SDL_BUTTON_LEFT) return false;
+				//only handle LMB
+				if(context.getMouseButton() != SDL_BUTTON_LEFT)
+					return false;
+				//preserve multi-click selection during small mouse movements
+				if(!this.clickTracker.isNearLastClick(context.getMouseX(), context.getMouseY()))
+					this.clickTracker.reset();
+				else if(this.clickTracker.isClickCount(2) || this.clickTracker.isClickCount(3))
+					return true;
+				//extend the text selection as the mouse drags
 				moveCaret(value, findCaretAt(value, context.getMouseX(), true), true);
 				return true;
 			}
@@ -210,26 +234,27 @@ public final class TTextFieldWidget extends TElement
 			//handle keyboard input
 			case KEY_PRESS ->
 			{
+				//prerequisites
 				final int     key    = context.getScanCode();
 				final boolean extend = hasShiftModifier(context);
 				final var     event  = new KeyEvent(key, context.getKeyCode(), context.getModifiers());
 
-				//select all text
+				//[Ctrl + A] selecting all
 				if(event.isSelectAll()) {
-					moveCaret(value, 0);
-					moveCaret(value, value.length(), true);
+					selectAll();
 					return true;
 				}
-
-				//clipboard shortcuts
-				if(event.isCopy() || event.isCut()) {
+				//[Ctrl + C] to copy and [Ctrl + X] to cut
+				else if(event.isCopy() || event.isCut()) {
 					if(start == end) return true;
 					Minecraft.getInstance().keyboardHandler.setClipboard(value.substring(start, end));
 					if(event.isCopy()) return true;
 					next      = value.substring(0, start) + value.substring(end);
 					nextCaret = start;
 					break;
-				} else if(event.isPaste()) {
+				}
+				//[Ctrl + V] to paste
+				else if(event.isPaste()) {
 					final var pasted = StringUtil.filterText(Minecraft.getInstance().keyboardHandler.getClipboard());
 					if(pasted.isEmpty()) return true;
 					next      = value.substring(0, start) + pasted + value.substring(end);
@@ -297,6 +322,7 @@ public final class TTextFieldWidget extends TElement
 	}
 	// --------------------------------------------------
 	protected final @Override void focusGainedCallback() { this.caretTime = Util.getMillis(); }
+	protected final @Override void focusLostCallback() { this.clickTracker.reset(); }
 	// --------------------------------------------------
 	public final @Override boolean imePreeditCallback(@Nullable PreeditEvent event) {
 		//do nothing if not focusable or visible
@@ -366,6 +392,15 @@ public final class TTextFieldWidget extends TElement
 		return (x < middle) ? left : right;
 	}
 	// --------------------------------------------------
+	/**
+	 * Selects the entire {@link String} of text.
+	 */
+	private final void selectAll() {
+		final var value = this.text.get();
+		moveCaret(value, 0);
+		moveCaret(value, value.length(), true);
+	}
+
 	/**
 	 * Selects the word or separator at the given text position.
 	 * @param value The text currently displayed in the field.
