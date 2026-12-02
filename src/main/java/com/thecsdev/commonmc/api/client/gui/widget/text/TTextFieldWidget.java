@@ -56,10 +56,18 @@ public final class TTextFieldWidget extends TElement
 	// --------------------------------------------------
 	private @Nullable IMEPreeditOverlay  imePreeditOverlay = null;
 	private final     TMultiClickTracker clickTracker      = new TMultiClickTracker();
+	private @Nullable TextRange          wordDragOrigin    = null; //initial double-click selection
 	// ==================================================
-	public TTextFieldWidget() {
+	public TTextFieldWidget()
+	{
+		//configure this element
 		focusableProperty().set(true, TTextFieldWidget.class);
-		this.text.addChangeListener((_, _, n) -> moveCaret(n, this.caret));
+
+		//configure properties
+		this.text.addChangeListener((_, _, n) -> {
+			this.wordDragOrigin = null;
+			moveCaret(n, this.caret);
+		});
 		this.textPadding.addFilter(n -> Math.max(0, n), TTextFieldWidget.class);
 	}
 	// ==================================================
@@ -124,11 +132,13 @@ public final class TTextFieldWidget extends TElement
 
 		//draw text and "typing caret"
 		pencil.pushScissors(viewport.x, viewport.y, viewport.width, viewport.height);
-		try {
+		try
+		{
 			//draw the placeholder text
 			if(value.isEmpty())
 				gfx.text(font, this.placeholder.get(), viewport.x, y, 0x55FFFFFF, false);
-			else {
+			else
+			{
 				//draw the text selection highlight
 				if(isFocused() && this.anchor != this.caret) {
 					final int anchorX = x + measureTextPrefix(font, value, this.anchor);
@@ -184,10 +194,11 @@ public final class TTextFieldWidget extends TElement
 
 			//line selection, word selection, and caret placement
 			final var value = this.text.get();
+			this.wordDragOrigin = null;
 			if(this.clickTracker.isClickCount(3)) //triple-click selects everything
 				selectAll(); //NOTE - if this element ever gains multiline capabilities, switch this with selecting entire line
 			else if(this.clickTracker.isClickCount(2)) //double-click selects a single word
-				selectWordAt(value, findCaretAt(value, context.getMouseX(), false));
+				this.wordDragOrigin = selectWordAt(context.getMouseX());
 			else //other clicks just reposition the caret
 				moveCaret(value, findCaretAt(value, context.getMouseX(), true), focused && shift);
 
@@ -217,7 +228,9 @@ public final class TTextFieldWidget extends TElement
 				else if(this.clickTracker.isClickCount(2) || this.clickTracker.isClickCount(3))
 					return true;
 				//extend the text selection as the mouse drags
-				moveCaret(value, findCaretAt(value, context.getMouseX(), true), true);
+				if(this.wordDragOrigin != null)
+					extendWordDrag(context.getMouseX(), this.wordDragOrigin);
+				else moveCaret(value, findCaretAt(value, context.getMouseX(), true), true);
 				return true;
 			}
 			//handle textual character typing
@@ -332,15 +345,22 @@ public final class TTextFieldWidget extends TElement
 	}
 	// --------------------------------------------------
 	protected final @Override void focusGainedCallback() { this.caretTime = Util.getMillis(); }
-	protected final @Override void focusLostCallback() { this.clickTracker.reset(); }
+	protected final @Override void focusLostCallback() {
+		this.clickTracker.reset();
+		this.wordDragOrigin = null;
+	}
+	protected final @Override void dragEndCallback() { this.wordDragOrigin = null; }
 	// --------------------------------------------------
-	public final @Override boolean imePreeditCallback(@Nullable PreeditEvent event) {
+	public final @Override boolean imePreeditCallback(@Nullable PreeditEvent event)
+	{
 		//do nothing if not focusable or visible
 		if(event != null && (!isFocusable() || !isVisible())) return false;
+
 		//update IME preview, reset caret blink
 		final var font = this.font.get();
 		this.imePreeditOverlay = (event == null) ? null : new IMEPreeditOverlay(event, font, font.lineHeight + 1);
 		this.caretTime         = Util.getMillis();
+
 		//callback was handled; return true
 		return true;
 	}
@@ -412,19 +432,56 @@ public final class TTextFieldWidget extends TElement
 	}
 
 	/**
-	 * Selects the word, whitespace, or symbol at the given text position.
-	 * @param value The text currently displayed in the field.
-	 * @param index The UTF-16 index of the clicked glyph.
-	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
+	 * Selects the word, whitespace, or symbol at the given mouse position.
+	 * @param mouseX The mouse X coordinate in screen space.
+	 * @return The selected range, or {@code null} if the text is empty.
 	 */
-	private final void selectWordAt(@NotNull String value, int index) throws NullPointerException
+	private final @Nullable TextRange selectWordAt(double mouseX)
 	{
-		if(value.isEmpty()) return;
+		//do nothing if current text value is empty
+		final var value = this.text.get();
+		if(value.isEmpty()) return null;
+
+		//a click at the end of the text targets its last code point
+		int index = findCaretAt(value, mouseX, false);
 		if(index == value.length()) index = value.offsetByCodePoints(index, -1);
 
+		//selection from the start to the end of the range
 		final var range = findWordRange(value, index);
 		moveCaret(value, range.start());
 		moveCaret(value, range.end(), true);
+		return range;
+	}
+	// --------------------------------------------------
+	/**
+	 * Extends a double-click selection to the word or symbol under the mouse.
+	 * @param mouseX The mouse X coordinate in screen space.
+	 * @param origin The range selected by the double-click.
+	 */
+	private final void extendWordDrag(double mouseX, @NotNull TextRange origin)
+	{
+		//prerequisites
+		final var value = this.text.get();
+		final int index = findCaretAt(value, mouseX, false);
+
+		//drag direction relative to the initial selection
+		final boolean left = index < origin.start();
+		final int edge;
+		if(index >= origin.start() && index < origin.end())
+			edge = origin.end();
+		else if(index == value.length())
+			edge = index;
+		else {
+			final var range = findWordRange(value, index);
+			//stop before the whitespace when the mouse is between words
+			if(StringUtil.isWhitespace(value.codePointAt(index)))
+				edge = left ? range.end() : range.start();
+			else edge = left ? range.start() : range.end();
+		}
+
+		//keep the initial range selected in either direction
+		this.anchor = left ? origin.end() : origin.start();
+		moveCaret(value, edge, true);
 	}
 	// ==================================================
 	/**
