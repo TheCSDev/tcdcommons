@@ -270,6 +270,11 @@ public final class TTextFieldWidget extends TElement
 					case SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT ->
 					{
 						final boolean isLeft = (key == SDL_SCANCODE_LEFT);
+						//[Ctrl + Left/Right] navigation + holding [Shift] to select
+						if(event.hasControlDown() && !event.hasAltDown()) {
+							moveCaret(value, findWordStep(value, this.caret, isLeft), extend);
+							return true;
+						}
 						//an unmodified arrow first collapses the selection toward that side
 						final int index = !extend && start != end ? (isLeft ? start : end) :
 								Util.offsetByCodepoints(value, this.caret, isLeft ? -1 : 1);
@@ -425,6 +430,7 @@ public final class TTextFieldWidget extends TElement
 	 * @param index The UTF-16 index at which to stop measuring.
 	 * @throws NullPointerException If a {@link NotNull} argument is {@code null}.
 	 */
+	@ApiStatus.Internal
 	private static final int measureTextPrefix(@NotNull Font font, @NotNull String value, int index) throws NullPointerException {
 		return font.width(FormattedCharSequence.forward(value.substring(0, index), Style.EMPTY));
 	}
@@ -433,9 +439,37 @@ public final class TTextFieldWidget extends TElement
 	 * Returns whether "shift" key modifier is present in a given {@link TInputContext}.
 	 * @param context The input whose modifiers to check.
 	 */
+	@ApiStatus.Internal
 	private static final boolean hasShiftModifier(@NotNull TInputContext context) {
 		final var modifiers = context.getModifiers();
 		return (modifiers != null) && ((modifiers & SDL_KMOD_SHIFT) != 0);
+	}
+	// --------------------------------------------------
+	/**
+	 * Returns the next word or symbol boundary in the given direction.
+	 * @param value The text currently displayed in the field.
+	 * @param index The caret's UTF-16 index.
+	 * @param left Whether to search to the left of the caret.
+	 */
+	@ApiStatus.Internal
+	private static final int findWordStep(@NotNull String value, int index, boolean left)
+	{
+		//text boundary in the direction of travel
+		final int limit = left ? 0 : value.length();
+		while(index != limit)
+		{
+			//code point immediately to the left or right of the caret
+			final int at = left ? value.offsetByCodePoints(index, -1) : index;
+			//far edge of the first word or symbol
+			if(!StringUtil.isWhitespace(value.codePointAt(at))) {
+				final var range = findWordRange(value, at);
+				return left ? range.start() : range.end();
+			}
+			//skip intervening whitespace
+			index = left ? at : value.offsetByCodePoints(index, 1);
+		}
+		//no word or symbol before the text boundary
+		return limit;
 	}
 	// --------------------------------------------------
 	/**
@@ -445,6 +479,7 @@ public final class TTextFieldWidget extends TElement
 	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
 	 * @throws IndexOutOfBoundsException If the index is outside the text.
 	 */
+	@ApiStatus.Internal
 	private static final @NotNull TextRange findWordRange(@NotNull String value, int index)
 			throws NullPointerException, IndexOutOfBoundsException
 	{
@@ -478,6 +513,7 @@ public final class TTextFieldWidget extends TElement
 	 * @param codePoint The Unicode code point to check.
 	 * @apiNote Used for caret navigation when the caret hops around words.
 	 */
+	@ApiStatus.Internal
 	private static final boolean isWordCodePoint(int codePoint) {
 		return Character.isLetterOrDigit(codePoint) || switch(Character.getType(codePoint)) {
 			case Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true;
