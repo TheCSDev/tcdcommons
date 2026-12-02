@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.StringUtil;
 import net.minecraft.util.Util;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -402,7 +403,7 @@ public final class TTextFieldWidget extends TElement
 	}
 
 	/**
-	 * Selects the word or separator at the given text position.
+	 * Selects the word, whitespace, or symbol at the given text position.
 	 * @param value The text currently displayed in the field.
 	 * @param index The UTF-16 index of the clicked glyph.
 	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
@@ -412,12 +413,9 @@ public final class TTextFieldWidget extends TElement
 		if(value.isEmpty()) return;
 		if(index == value.length()) index = value.offsetByCodePoints(index, -1);
 
-		final var words = BreakIterator.getWordInstance();
-		words.setText(value);
-		final int end   = words.following(index);
-		final int start = words.previous();
-		moveCaret(value, start);
-		moveCaret(value, end, true);
+		final var range = findWordRange(value, index);
+		moveCaret(value, range.start());
+		moveCaret(value, range.end(), true);
 	}
 	// ==================================================
 	/**
@@ -439,5 +437,57 @@ public final class TTextFieldWidget extends TElement
 		final var modifiers = context.getModifiers();
 		return (modifiers != null) && ((modifiers & SDL_KMOD_SHIFT) != 0);
 	}
+	// --------------------------------------------------
+	/**
+	 * Returns the range of the word, whitespace run, or single symbol at the given index.
+	 * @param value The text currently displayed in the field.
+	 * @param index The UTF-16 index at the start of a code point in the text.
+	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
+	 * @throws IndexOutOfBoundsException If the index is outside the text.
+	 */
+	private static final @NotNull TextRange findWordRange(@NotNull String value, int index)
+			throws NullPointerException, IndexOutOfBoundsException
+	{
+		//prerequisites
+		final int codePoint = value.codePointAt(index);
+		int start           = index, end = index + Character.charCount(codePoint);
+
+		//whitespace range
+		if(StringUtil.isWhitespace(codePoint)) {
+			while(start > 0 && StringUtil.isWhitespace(value.codePointBefore(start)))
+				start = value.offsetByCodePoints(start, -1);
+			while(end < value.length() && StringUtil.isWhitespace(value.codePointAt(end)))
+				end = value.offsetByCodePoints(end, 1);
+		}
+		//word range
+		else if(isWordCodePoint(codePoint)) {
+			final var words     = BreakIterator.getWordInstance();
+			words.setText(value);
+			final int wordEnd   = words.following(index);
+			final int wordStart = words.previous();
+			while(start > wordStart && isWordCodePoint(value.codePointBefore(start)))
+				start = value.offsetByCodePoints(start, -1);
+			while(end < wordEnd && isWordCodePoint(value.codePointAt(end)))
+				end = value.offsetByCodePoints(end, 1);
+		}
+		return new TextRange(start, end);
+	}
+
+	/**
+	 * Returns whether the code point can be part of a "word".
+	 * @param codePoint The Unicode code point to check.
+	 * @apiNote Used for caret navigation when the caret hops around words.
+	 */
+	private static final boolean isWordCodePoint(int codePoint) {
+		return Character.isLetterOrDigit(codePoint) || switch(Character.getType(codePoint)) {
+			case Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true;
+			default -> false;
+		};
+	}
+	// ==================================================
+	/**
+	 * A range of UTF-16 indices with an exclusive end.
+	 */
+	private static @ApiStatus.Internal record TextRange(int start, int end) {}
 	// ==================================================
 }
