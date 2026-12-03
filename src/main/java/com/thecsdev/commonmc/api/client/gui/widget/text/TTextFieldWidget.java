@@ -618,7 +618,7 @@ public final class TTextFieldWidget extends TElement
 	}
 	// --------------------------------------------------
 	/**
-	 * Returns the next word or symbol boundary in the given direction.
+	 * Returns the next word or symbol run boundary in the given direction.
 	 * @param value The text currently displayed in the field.
 	 * @param index The caret's UTF-16 index.
 	 * @param left Whether to search to the left of the caret.
@@ -632,10 +632,23 @@ public final class TTextFieldWidget extends TElement
 		{
 			//code point immediately to the left or right of the caret
 			final int at = left ? value.offsetByCodePoints(index, -1) : index;
-			//far edge of the first word or symbol
-			if(!StringUtil.isWhitespace(value.codePointAt(at))) {
+			final int codePoint = value.codePointAt(at);
+
+			//far edge of the first word
+			if(isWordCodePoint(codePoint)) {
 				final var range = findWordRange(value, at);
 				return left ? range.start() : range.end();
+			}
+			//far edge of the first symbol run
+			else if(!StringUtil.isWhitespace(codePoint))
+			{
+				int edge = left ? at : at + Character.charCount(codePoint);
+				while(edge != limit) {
+					final int adjacent = left ? value.codePointBefore(edge) : value.codePointAt(edge);
+					if(isWordCodePoint(adjacent) || StringUtil.isWhitespace(adjacent)) break;
+					edge += (left ? -1 : 1) * Character.charCount(adjacent);
+				}
+				return edge;
 			}
 			//skip intervening whitespace
 			index = left ? at : value.offsetByCodePoints(index, 1);
