@@ -151,12 +151,13 @@ public final class TTextFieldWidget extends TElement
 
 		//horizontal scrolling in font units, with room for the caret
 		final var    line     = FormattedCharSequence.forward(value, Style.EMPTY);
+		final int    textW    = font.width(line);
 		final int    caretX   = measureTextPrefix(font, value, this.caret);
-		final double visibleW = Math.max(0, viewport.width / (double) scale - 1);
-		this.scrollX = Math.clamp(this.scrollX, 0, Math.max(0, font.width(line) - visibleW));
+		final double visibleW = getVisibleTextWidth(viewport, scale);
+		this.scrollX = Math.clamp(this.scrollX, 0, Math.max(0, textW - visibleW));
 		if(caretX < this.scrollX)                 this.scrollX = caretX;
 		else if(caretX - this.scrollX > visibleW) this.scrollX = caretX - visibleW;
-		final float x = (float) (viewport.x - this.scrollX * scale);
+		final float x = getTextOriginX(viewport, alignment, scale, textW);
 
 		//draw text and "typing caret"
 		pencil.pushScissors(viewport.x, viewport.y, viewport.width, viewport.height);
@@ -164,14 +165,26 @@ public final class TTextFieldWidget extends TElement
 		matrix.pushMatrix();
 		try
 		{
+			//draw the placeholder at its own text origin
+			if(value.isEmpty())
+			{
+				final var   placeholder  = this.placeholder.get();
+				final float placeholderX = getAlignedTextX(viewport, alignment, font.width(placeholder) * scale, 0);
+				matrix.pushMatrix();
+				try {
+					matrix.translate(placeholderX, y);
+					matrix.scale(scale, scale);
+					gfx.text(font, placeholder, 0, 0, 0x55FFFFFF, false);
+				}
+				finally { matrix.popMatrix(); }
+			}
+
 			//transform the matrix stack
 			matrix.translate(x, y);
 			matrix.scale(scale, scale);
 
-			//draw the placeholder text
-			if(value.isEmpty())
-				gfx.text(font, this.placeholder.get(), 0, 0, 0x55FFFFFF, false);
-			else
+			//text and highlight drawing
+			if(!value.isEmpty())
 			{
 				//draw the text selection highlight
 				if(isFocused() && this.anchor != this.caret) {
@@ -409,6 +422,7 @@ public final class TTextFieldWidget extends TElement
 	 * Moves the caret and collapses the selection at the new position.
 	 * @see #moveCaret(String, int, boolean)
 	 */
+	@ApiStatus.Internal
 	private final void moveCaret(@NotNull String value, int index) throws NullPointerException {
 		moveCaret(value, index, false);
 	}
@@ -421,6 +435,7 @@ public final class TTextFieldWidget extends TElement
 	 * @apiNote The caret is kept outside surrogate pairs.
 	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
 	 */
+	@ApiStatus.Internal
 	private final void moveCaret(@NotNull String value, int index, boolean extend) throws NullPointerException
 	{
 		//not null requirement
@@ -445,17 +460,22 @@ public final class TTextFieldWidget extends TElement
 	 * @param nearest Whether to use the nearest glyph edge instead of the left edge.
 	 * @throws NullPointerException If the {@link NotNull} argument is {@code null}.
 	 */
+	@ApiStatus.Internal
 	private final int findCaretAt(@NotNull String value, double mouseX, boolean nearest) throws NullPointerException
 	{
 		//not null requirement
 		Objects.requireNonNull(value);
 
 		//mouse position relative to the start of the text, in font units
-		final double x = (mouseX - getTextBounds(this.textAlignment.get()).x) / this.textScale.getF() + this.scrollX;
+		final var   alignment = this.textAlignment.get();
+		final var   font      = this.font.get();
+		final float scale     = this.textScale.getF();
+		final int   textW     = measureTextPrefix(font, value, value.length());
+		final float originX   = getTextOriginX(getTextBounds(alignment), alignment, scale, textW);
+		final double x = (mouseX - originX) / scale;
 		if(x <= 0 || value.isEmpty()) return 0;
 
 		//left edge of the clicked glyph, or the end of the text
-		final var font = this.font.get();
 		final int left = font.getSplitter().plainIndexAtWidth(value, (int) x, Style.EMPTY);
 		if(!nearest || left == value.length()) return left;
 
@@ -468,6 +488,7 @@ public final class TTextFieldWidget extends TElement
 	/**
 	 * Selects the entire {@link String} of text.
 	 */
+	@ApiStatus.Internal
 	private final void selectAll() {
 		final var value = this.text.get();
 		moveCaret(value, 0);
@@ -479,6 +500,7 @@ public final class TTextFieldWidget extends TElement
 	 * @param mouseX The mouse X coordinate in screen space.
 	 * @return The selected range, or {@code null} if the text is empty.
 	 */
+	@ApiStatus.Internal
 	private final @Nullable TextRange selectWordAt(double mouseX)
 	{
 		//do nothing if current text value is empty
@@ -501,6 +523,7 @@ public final class TTextFieldWidget extends TElement
 	 * @param mouseX The mouse X coordinate in screen space.
 	 * @param origin The range selected by the double-click.
 	 */
+	@ApiStatus.Internal
 	private final void extendWordDrag(double mouseX, @NotNull TextRange origin)
 	{
 		//prerequisites
@@ -526,7 +549,52 @@ public final class TTextFieldWidget extends TElement
 		this.anchor = left ? origin.end() : origin.start();
 		moveCaret(value, edge, true);
 	}
+	// --------------------------------------------------
+	/**
+	 * Returns the horizontal origin of the editable text in GUI coordinates.
+	 * @param viewport The text bounds in GUI coordinates.
+	 * @param alignment The text alignment.
+	 * @param scale The text scale.
+	 * @param textWidth The text width in font units.
+	 */
+	@ApiStatus.Internal
+	private final float getTextOriginX(@NotNull Bounds2i viewport, @NotNull CompassDirection alignment, float scale, int textWidth)
+	{
+		//overflowing text scrolls instead of aligning
+		if(textWidth > getVisibleTextWidth(viewport, scale))
+			return (float) (viewport.x - this.scrollX * scale);
+		return getAlignedTextX(viewport, alignment, textWidth * scale, scale);
+	}
 	// ==================================================
+	/**
+	 * Returns the visible width in font units, excluding the caret's width.
+	 * @param viewport The text bounds in GUI coordinates.
+	 * @param scale The text scale.
+	 * @throws NullPointerException If a {@link NotNull} argument is {@code null}.
+	 */
+	@ApiStatus.Internal
+	private static final double getVisibleTextWidth(@NotNull Bounds2i viewport, float scale) throws NullPointerException {
+		return Math.max(0, viewport.width / (double) scale - 1);
+	}
+
+	/**
+	 * Returns the horizontal origin of a line in the text viewport.
+	 * @param viewport The text bounds in GUI coordinates.
+	 * @param alignment The text alignment.
+	 * @param width The scaled line width.
+	 * @param rightReserve The space to leave for the caret, in GUI pixels.
+	 * @throws NullPointerException If a {@link NotNull} argument is {@code null}.
+	 */
+	@ApiStatus.Internal
+	private static final float getAlignedTextX(
+			@NotNull Bounds2i viewport, @NotNull CompassDirection alignment, float width, float rightReserve)
+			throws NullPointerException
+	{
+		final float space = viewport.width - width;
+		if(alignment.isLeft() || space <= rightReserve) return viewport.x;
+		return viewport.x + (alignment.isCenterX() ? Math.min(space / 2, space - rightReserve) : space - rightReserve);
+	}
+	// --------------------------------------------------
 	/**
 	 * Returns width of the text before a caret position using the same literal text as rendering.
 	 * @param font The font used to draw the text.
