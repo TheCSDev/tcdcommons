@@ -92,8 +92,8 @@ public final class TTextFieldWidget extends TElement
 	public final NotNullProperty<Component> placeholderProperty() { return this.placeholder; }
 
 	/**
-	 * The horizontal text padding in GUI pixels.
-	 * @apiNote Defaults to {@code 4} and cannot be negative.
+	 * The text padding in in-game GUI units/pixels on the sides named by
+	 * {@link #textAlignmentProperty()}. Centered axes have no text padding.
 	 */
 	public final IntegerProperty textPaddingProperty() { return this.textPadding; }
 
@@ -109,13 +109,22 @@ public final class TTextFieldWidget extends TElement
 	// --------------------------------------------------
 	/**
 	 * Returns the bounds available for drawing the text and the placeholder.
+	 * @param alignment The alignment determining which sides receive padding.
 	 * @apiNote Excludes this text field's border and {@link #textPaddingProperty()}.
 	 */
-	private final @NotNull Bounds2i getTextBounds() {
+	private final @NotNull Bounds2i getTextBounds(@NotNull CompassDirection alignment)
+	{
+		//border inset and directional padding
 		final var bb      = getBounds();
-		final int padding = Math.min(this.textPadding.getI(), Math.max(0, bb.width));
-		final int width   = Math.max(0, bb.width - padding - padding);
-		return new Bounds2i(bb.x + padding, bb.y + 1, width, Math.max(0, bb.height - 2));
+		final int width   = Math.max(0, bb.width - 2);
+		final int height  = Math.max(0, bb.height - 2);
+		final int padding = this.textPadding.getI();
+		final int padX    = alignment.isCenterX() ? 0 : Math.min(padding, width);
+		final int padY    = alignment.isCenterY() ? 0 : Math.min(padding, height);
+		return new Bounds2i(
+				bb.x + 1 + (alignment.isLeft() ? padX : 0),
+				bb.y + 1 + (alignment.isTop() ? padY : 0),
+				width - padX, height - padY);
 	}
 	// ==================================================
 	public final @Override @NotNull CursorType getCursor() { return isFocusable() ? IBEAM : NOT_ALLOWED; }
@@ -128,13 +137,17 @@ public final class TTextFieldWidget extends TElement
 		pencil.drawOutlineIn(bb.x, bb.y, bb.width, bb.height, isHoveredOrFocused() ? COLOR_OUTLINE_FOCUSED : COLOR_OUTLINE);
 
 		//prerequisites
-		final var viewport = getTextBounds();
+		final var alignment = this.textAlignment.get();
+		final var viewport  = getTextBounds(alignment);
 		if(viewport.width <= 0 || viewport.height <= 0) return;
-		final var   gfx    = pencil.getNative();
-		final var   font   = this.font.get();
-		final var   value  = this.text.get();
-		final float scale  = this.textScale.getF();
-		final int   y      = viewport.y + (int) ((viewport.height - font.lineHeight * scale) / 2);
+		final var   gfx     = pencil.getNative();
+		final var   font    = this.font.get();
+		final var   value   = this.text.get();
+		final float scale   = this.textScale.getF();
+
+		//vertical text alignment
+		final float spaceY = viewport.height - font.lineHeight * scale;
+		final float y      = viewport.y + (alignment.isTop() ? 0 : alignment.isCenterY() ? spaceY / 2 : spaceY);
 
 		//horizontal scrolling in font units, with room for the caret
 		final var    line     = FormattedCharSequence.forward(value, Style.EMPTY);
@@ -184,12 +197,13 @@ public final class TTextFieldWidget extends TElement
 		if(screen == null || !screen.isOpen() || client.gui.overlay() != null || !isFocused())
 			return; //do nothing in this case
 		final int cursorX = Math.round(x + caretX * scale);
+		final int cursorY = Math.round(y);
 		if(this.imePreeditOverlay != null) {
-			this.imePreeditOverlay.updateInputPosition(cursorX, y);
+			this.imePreeditOverlay.updateInputPosition(cursorX, cursorY);
 			gfx.setPreeditOverlay(this.imePreeditOverlay);
 		}
-		else client.textInputManager().setTextInputArea(cursorX, y,
-				cursorX + Math.max(1, Math.round(scale)), y + Math.max(1, Math.round((font.lineHeight + 1) * scale)));
+		else client.textInputManager().setTextInputArea(cursorX, cursorY,
+				cursorX + Math.max(1, Math.round(scale)), cursorY + Math.max(1, Math.round((font.lineHeight + 1) * scale)));
 	}
 	// --------------------------------------------------
 	@SuppressWarnings({"DataFlowIssue", "DuplicateExpressions"}) //intentional
@@ -437,7 +451,7 @@ public final class TTextFieldWidget extends TElement
 		Objects.requireNonNull(value);
 
 		//mouse position relative to the start of the text, in font units
-		final double x = (mouseX - getTextBounds().x) / this.textScale.getF() + this.scrollX;
+		final double x = (mouseX - getTextBounds(this.textAlignment.get()).x) / this.textScale.getF() + this.scrollX;
 		if(x <= 0 || value.isEmpty()) return 0;
 
 		//left edge of the clicked glyph, or the end of the text
