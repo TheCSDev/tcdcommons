@@ -4,6 +4,7 @@ import com.thecsdev.common.math.Bounds2i;
 import com.thecsdev.common.properties.DoubleProperty;
 import com.thecsdev.common.properties.IntegerProperty;
 import com.thecsdev.common.properties.NotNullProperty;
+import com.thecsdev.common.util.enumerations.CompassDirection;
 import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.render.TGuiGraphics;
 import com.thecsdev.commonmc.api.client.gui.util.CursorType;
@@ -45,11 +46,12 @@ import static org.lwjgl.sdl.SDLScancode.*;
 public final class TTextFieldWidget extends TElement
 {
 	// ==================================================
-	private final NotNullProperty<Font>      font        = new NotNullProperty<>(Minecraft.getInstance().font);
-	private final NotNullProperty<Component> placeholder = new NotNullProperty<>(Component.empty());
-	private final NotNullProperty<String>    text        = new NotNullProperty<>("");
-	private final IntegerProperty            textPadding = new IntegerProperty(4);
-	private final DoubleProperty             textScale   = new DoubleProperty(1d);
+	private final NotNullProperty<Font>             font          = new NotNullProperty<>(Minecraft.getInstance().font);
+	private final NotNullProperty<Component>        placeholder   = new NotNullProperty<>(Component.empty());
+	private final NotNullProperty<String>           text          = new NotNullProperty<>("");
+	private final IntegerProperty                   textPadding   = new IntegerProperty(4);
+	private final DoubleProperty                    textScale     = new DoubleProperty(1d);
+	private final NotNullProperty<CompassDirection> textAlignment = new NotNullProperty<>(CompassDirection.WEST);
 	// --------------------------------------------------
 	private int    caret;     //utf-16 index of the caret
 	private int    anchor;    //utf-16 index of the fixed end of the selection
@@ -99,6 +101,11 @@ public final class TTextFieldWidget extends TElement
 	 * The visual scale of the text, placeholder, selection, and caret.
 	 */
 	public final DoubleProperty textScaleProperty() { return this.textScale; }
+
+	/**
+	 * A {@link NotNullProperty} for the horizontal and vertical alignment of text.
+	 */
+	public final NotNullProperty<CompassDirection> textAlignmentProperty() { return this.textAlignment; }
 	// --------------------------------------------------
 	/**
 	 * Returns the bounds available for drawing the text and the placeholder.

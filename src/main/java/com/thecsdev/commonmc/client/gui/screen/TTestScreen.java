@@ -1,6 +1,7 @@
 package com.thecsdev.commonmc.client.gui.screen;
 
 import com.thecsdev.common.math.UDim2;
+import com.thecsdev.common.util.enumerations.CompassDirection;
 import com.thecsdev.commonmc.api.client.gui.label.TStretchedTextElement;
 import com.thecsdev.commonmc.api.client.gui.misc.TFillColorElement;
 import com.thecsdev.commonmc.api.client.gui.panel.TPanelElement;
@@ -133,6 +134,19 @@ public final @ApiStatus.Internal class TTestScreen extends TScreenPlus implement
 		in_text_large.placeholderProperty().set(Component.literal("YOUR TOO BIG"), TTestScreen.class);
 		in_text_large.textScaleProperty().set(1.5, TTestScreen.class);
 		panel.add(in_text_large);
+
+		final var in_text_center = new TTextFieldWidget();
+		in_text_center.setBounds(10, 219, 200, 24);
+		in_text_center.placeholderProperty().set(Component.literal("I'm the center of attention"), TTestScreen.class);
+		in_text_center.textAlignmentProperty().set(CompassDirection.CENTER, TTestScreen.class);
+		panel.add(in_text_center);
+
+		final var in_text_corner = new TTextFieldWidget();
+		in_text_corner.setBounds(10, 253, 200, 24);
+		in_text_corner.placeholderProperty().set(Component.literal("I'm the guy in the corner"), TTestScreen.class);
+		in_text_corner.textAlignmentProperty().set(CompassDirection.SOUTH_EAST, TTestScreen.class);
+		in_text_corner.textScaleProperty().set(0.8, TTestScreen.class);
+		panel.add(in_text_corner);
 
 		//test statistics
 		initEnityStats(panel);
