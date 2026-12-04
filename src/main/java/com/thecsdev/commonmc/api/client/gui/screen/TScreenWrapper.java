@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -28,6 +29,7 @@ import static com.thecsdev.commonmc.TCDCommons.LOGGER;
 import static com.thecsdev.commonmc.TCDCommonsConfig.FLAG_DEV_ENV;
 import static com.thecsdev.commonmc.api.client.gui.util.TGuiUtils.isShiftDown;
 import static java.lang.System.nanoTime;
+import static org.lwjgl.sdl.SDLKeyboard.SDL_ClearComposition;
 import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_RIGHT;
 import static org.lwjgl.sdl.SDLScancode.*;
 
@@ -54,7 +56,8 @@ import static org.lwjgl.sdl.SDLScancode.*;
 public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 {
 	// ==================================================
-	private final @NotNull T target;
+	private final @NotNull  T        target;
+	private       @Nullable TElement imePreeditOwner;
 	// ==================================================
 	/**
 	 * Creates a {@link TScreenWrapper} instance for a given {@link TScreen}.
@@ -79,6 +82,13 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 				throw new IllegalArgumentException("Target already has an assigned wrapper");
 			target.screen = this; //claim the 'TScreen'
 		}
+
+		//cancel composition on focus changes
+		target.focused.addChangeListener((_, _, _) -> {
+			if(this.minecraft.gui.screen() == this)
+				SDL_ClearComposition(this.minecraft.getWindow().handle());
+			clearImePreedit();
+		});
 	}
 	// --------------------------------------------------
 	public @Override String toString() {
@@ -140,6 +150,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	// --------------------------------------------------
 	public final @Override void removed() {
+		clearImePreedit();
 		this.minecraft.schedule(() -> {
 			//do nothing in case something reopened this screen by the time this method got called
 			if(this.minecraft.gui.screen() == this) return;
@@ -179,7 +190,58 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	public final @Override boolean charTyped(@NotNull CharacterEvent e) {
 		if(super.charTyped(e)) return true;
-		else return sendInput(TInputContext.ofCharType((char) e.codepoint(), 0));
+		else return sendInput(TInputContext.ofCharType(e.codepoint(), 0));
+	}
+	// --------------------------------------------------
+	public final @Override boolean preeditUpdated(@Nullable PreeditEvent event)
+	{
+		//the element that started the preedit owns its cleanup, even if focus moved
+		if(event == null)
+			return clearImePreedit() || super.preeditUpdated(null);
+		//a previous screen may still be visible behind a dialog, but doesn't own the IME
+		else if(this.minecraft.gui.screen() != this)
+			return false;
+
+		//keep all updates for this composition with the same element
+		final @Nullable var owner = this.imePreeditOwner; //avoid race-conditions
+		if(owner != null) {
+			owner.imePreeditCallback(event);
+			return true;
+		}
+
+		//a parent can handle composition on behalf of a focused child
+		final @Nullable var focused = this.target.focused.get();
+		final           var start   = (focused != null) ? focused : this.target;
+		for(var el = start; el != null; el = el.getParent())
+		{
+			//continue if the element does not handle the preedit
+			if(!el.imePreeditCallback(event)) continue;
+
+			//the callback may have moved focus or closed the screen before an owner was set
+			if(this.target.focused.get() == focused && this.minecraft.gui.screen() == this)
+				this.imePreeditOwner = el;
+			else el.imePreeditCallback(null); //clear the preedit we just sent
+			return true;
+		}
+
+		//return super as fallback
+		return super.preeditUpdated(event);
+	}
+
+	/**
+	 * Clears the {@link #imePreeditOwner} value and invokes the element's
+	 * callback method if an owner was present.
+	 */
+	private final boolean clearImePreedit()
+	{
+		//obtain last owner
+		final @Nullable var lastOwner = this.imePreeditOwner;
+		if(lastOwner == null) return false;
+
+		//invoke callback method and return
+		this.imePreeditOwner = null;
+		lastOwner.imePreeditCallback(null);
+		return true;
 	}
 	// --------------------------------------------------
 	public final @Override boolean mouseClicked(@NotNull MouseButtonEvent e, boolean doubled) {
@@ -369,94 +431,6 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 
 		//return element that handled the input, or null if none handled it
 		return element;
-	}
-	// ==================================================
-	/**
-	 * Band-Aid method that helps {@link #keyPressed(KeyEvent)} emit "character typed" events.<br>
-	 * FIXME - Implement proper typing handling functionality.
-	 * @param sdlScanCode Pressed key SDL scan-code.
-	 * @param isShiftDown Is shift key down?
-	 * @param isCapsLockOn Is CapsLock turned on?
-	 * @param isNumLockOn Is NumLock turned on?
-	 * @return {@link Character} from SDL scan-code, or {@code 0} is character is not printable.
-	 * @implNote Supports English keyboard layout only, which is problematic.
-	 */
-	@Deprecated(forRemoval = true)
-	public static final char getCharFromSdlScancode(
-			int sdlScanCode,
-			boolean isShiftDown, boolean isCapsLockOn, boolean isNumLockOn)
-	{
-		//handle [A to Z] keys
-		if(sdlScanCode >= SDL_SCANCODE_A && sdlScanCode <= SDL_SCANCODE_Z) {
-			final var isUppercase = isShiftDown ^ isCapsLockOn;
-			final var baseChar    = (char) ('a' + (sdlScanCode - 4));
-			return isUppercase ? Character.toUpperCase(baseChar) : baseChar;
-		}
-
-		//handle number keys [1 to 0]
-		if(sdlScanCode >= SDL_SCANCODE_1 && sdlScanCode <= SDL_SCANCODE_0) {
-			if(isShiftDown) {
-				switch(sdlScanCode) {
-					case SDL_SCANCODE_1: return '!';
-					case SDL_SCANCODE_2: return '@';
-					case SDL_SCANCODE_3: return '#';
-					case SDL_SCANCODE_4: return '$';
-					case SDL_SCANCODE_5: return '%';
-					case SDL_SCANCODE_6: return '^';
-					case SDL_SCANCODE_7: return '&';
-					case SDL_SCANCODE_8: return '*';
-					case SDL_SCANCODE_9: return '(';
-					case SDL_SCANCODE_0: return ')';
-				}
-			} else {
-				if(sdlScanCode == SDL_SCANCODE_0) return '0';
-				return (char) ('1' + (sdlScanCode - SDL_SCANCODE_1));
-			}
-		}
-
-		//punctuation and miscellaneous keys
-		return switch(sdlScanCode)
-		{
-			//general punctuation keys
-			case SDL_SCANCODE_SPACE        -> ' ';
-			case SDL_SCANCODE_MINUS        -> isShiftDown ? '_' : '-';
-			case SDL_SCANCODE_EQUALS       -> isShiftDown ? '+' : '=';
-			case SDL_SCANCODE_LEFTBRACKET  -> isShiftDown ? '{' : '[';
-			case SDL_SCANCODE_RIGHTBRACKET -> isShiftDown ? '}' : ']';
-			case SDL_SCANCODE_BACKSLASH    -> isShiftDown ? '|' : '\\';
-			case SDL_SCANCODE_SEMICOLON    -> isShiftDown ? ':' : ';';
-			case SDL_SCANCODE_APOSTROPHE   -> isShiftDown ? '"' : '\'';
-			case SDL_SCANCODE_GRAVE        -> isShiftDown ? '~' : '`'; //the key below 'Esc'
-			case SDL_SCANCODE_COMMA        -> isShiftDown ? '<' : ',';
-			case SDL_SCANCODE_PERIOD       -> isShiftDown ? '>' : '.';
-			case SDL_SCANCODE_SLASH        -> isShiftDown ? '?' : '/';
-
-			//numpad keys
-			case SDL_SCANCODE_KP_DIVIDE    -> '/';
-			case SDL_SCANCODE_KP_MULTIPLY  -> '*';
-			case SDL_SCANCODE_KP_MINUS     -> '-';
-			case SDL_SCANCODE_KP_PLUS      -> '+';
-			case SDL_SCANCODE_KP_ENTER     -> '\n';
-			case SDL_SCANCODE_KP_1         -> isNumLockOn ? '1' : (char) 0;
-			case SDL_SCANCODE_KP_2         -> isNumLockOn ? '2' : (char) 0;
-			case SDL_SCANCODE_KP_3         -> isNumLockOn ? '3' : (char) 0;
-			case SDL_SCANCODE_KP_4         -> isNumLockOn ? '4' : (char) 0;
-			case SDL_SCANCODE_KP_5         -> isNumLockOn ? '5' : (char) 0;
-			case SDL_SCANCODE_KP_6         -> isNumLockOn ? '6' : (char) 0;
-			case SDL_SCANCODE_KP_7         -> isNumLockOn ? '7' : (char) 0;
-			case SDL_SCANCODE_KP_8         -> isNumLockOn ? '8' : (char) 0;
-			case SDL_SCANCODE_KP_9         -> isNumLockOn ? '9' : (char) 0;
-			case SDL_SCANCODE_KP_0         -> isNumLockOn ? '0' : (char) 0;
-			case SDL_SCANCODE_KP_PERIOD    -> isNumLockOn ? '.' : (char) 0;
-			case SDL_SCANCODE_KP_EQUALS    -> '=';
-
-			//control characters
-			//case SDL_SCANCODE_RETURN       -> '\n';
-			//case SDL_SCANCODE_BACKSPACE    -> '\b';
-			//case SDL_SCANCODE_TAB          -> '\t';
-
-			default -> 0; //non-printable keys (F1 to F12, delete, arrows, etc.)
-		};
 	}
 	// ==================================================
 }
