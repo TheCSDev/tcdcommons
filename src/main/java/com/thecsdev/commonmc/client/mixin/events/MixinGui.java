@@ -29,7 +29,7 @@ public abstract class MixinGui
 			method = "extractRenderState",
 			at = @At(
 					value = "INVOKE",
-					target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+					target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
 					shift = At.Shift.AFTER)
 	)
 	private void onPostRender(
@@ -45,11 +45,8 @@ public abstract class MixinGui
 			//prepare variables for rendering
 			final var currentScreen = minecraft.gui.screen();
 			final var clientWindow  = minecraft.getWindow();
-			final var mouse         = minecraft.mouseHandler;
 			final int windowW       = clientWindow.getGuiScaledWidth();
 			final int windowH       = clientWindow.getGuiScaledHeight();
-			final int mouseX        = (int) mouse.getScaledXPos(clientWindow);
-		    final int mouseY        = (int) mouse.getScaledYPos(clientWindow);
 
 			//iterate hud screens and render them
 			for(final var hudScreen : TClientRegistries.HUD_SCREEN)
@@ -61,7 +58,7 @@ public abstract class MixinGui
 					if(hudScreen.width != windowW || hudScreen.height != windowH)
 						hudScreen.init(windowW, windowH);
 					//render the screen onto the in-game-hud
-					hudScreen.extractRenderState(graphics, mouseX, mouseY, deltaTracker.getGameTimeDeltaPartialTick(false));
+					hudScreen.extractRenderState(graphics);
 					//note: ticking screens is not done here, to avoid weird visual bugs
 				} catch(Exception exc) {
 					//hold modded screens accountable for any exceptions they throw
