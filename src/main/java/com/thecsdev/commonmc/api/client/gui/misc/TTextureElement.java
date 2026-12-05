@@ -45,6 +45,7 @@ public @Virtual class TTextureElement extends TElement
 	/**
 	 * Returns the {@link NotNullProperty} holding the {@link GuiPipeline}
 	 * used to render this {@link TTextureElement}.
+	 * @since 5.10.0
 	 */
 	public final NotNullProperty<GuiPipeline> pipelineProperty() { return this.pipeline; }
 

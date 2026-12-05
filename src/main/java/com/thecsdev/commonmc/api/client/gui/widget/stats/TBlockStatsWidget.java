@@ -11,7 +11,7 @@ import com.thecsdev.commonmc.api.stats.util.BlockStats;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -110,7 +110,7 @@ public final class TBlockStatsWidget extends TStatsWidget
 		//draw the background and the item
 		if(!this.renderSprite || this.sprite == null)
 			pencil.renderItem(this.itemStack, idb.x, idb.y, idb.width, idb.height);
-		else pencil.getNative().blitSprite(RenderPipelines.GUI_TEXTURED, this.sprite, idb.x, idb.y, idb.width, idb.height);
+		else pencil.getNative().blitSprite(GuiPipeline.TEXTURED, this.sprite, idb.x, idb.y, idb.width, idb.height);
 	}
 	// ==================================================
 }

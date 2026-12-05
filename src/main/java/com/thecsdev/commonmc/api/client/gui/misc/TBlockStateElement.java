@@ -6,7 +6,7 @@ import com.thecsdev.common.util.annotations.Virtual;
 import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.render.TGuiGraphics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -80,7 +80,7 @@ public @Virtual class TBlockStateElement extends TElement
 		if((this.renderItem.getZ() && !this._isItemAir) || this._isAirBlock) {
 			pencil.renderItem(this._asStack, bb.x, bb.y, bb.width, bb.height);
 		} else {
-			pencil.getNative().blitSprite(RenderPipelines.GUI_TEXTURED, this._sprite, bb.x, bb.y, bb.width, bb.height);
+			pencil.getNative().blitSprite(GuiPipeline.TEXTURED, this._sprite, bb.x, bb.y, bb.width, bb.height);
 		}
 	}
 	// ==================================================
