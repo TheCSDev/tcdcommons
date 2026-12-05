@@ -147,8 +147,6 @@ public @ApiStatus.Internal @Virtual class SandboxLevel extends Level
 				Objects.requireNonNull(registryAccess),
 				resolveDimensionType(registryAccess),
 				true,   //client-sided
-				false,  //debug world
-				0L,     //biome zoom seed
 				1);     //maximum chained neighbor updates
 	}
 	// --------------------------------------------------
@@ -158,23 +156,16 @@ public @ApiStatus.Internal @Virtual class SandboxLevel extends Level
 			RegistryAccess registryAccess,
 			Holder<DimensionType> dimensionType,
 			boolean isClientSide,
-			boolean isDebug,
-			long biomeZoomSeed,
 			int maxChainedNeighborUpdates)
 	{
-		super(levelData, dimension, registryAccess, dimensionType, isClientSide, isDebug, biomeZoomSeed, maxChainedNeighborUpdates);
+		super(levelData, dimension, registryAccess, dimensionType, isClientSide, maxChainedNeighborUpdates);
 	}
 	// ==================================================
 	public @Virtual @Override void sendBlockUpdated(@NonNull BlockPos position, @NonNull BlockState oldState, @NonNull BlockState newState, int flags) {}
 	public @Virtual @Override void playSeededSound(@Nullable Entity source, double x, double y, double z, @NonNull Holder<SoundEvent> sound, @NonNull SoundSource category, float volume, float pitch, long speed) {}
 	public @Virtual @Override void playSeededSound(@Nullable Entity source, @NonNull Entity entity, @NonNull Holder<SoundEvent> sound, @NonNull SoundSource category, float volume, float pitch, long speed) {}
 	public @Virtual @Override void explode(@Nullable Entity entity, @Nullable DamageSource damageSource, @Nullable ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire, @NonNull ExplosionInteraction explosionSourceType, @NonNull ParticleOptions smallParticle, @NonNull ParticleOptions largeParticle, @NonNull WeightedList<ExplosionParticleInfo> blockParticles, @NonNull Holder<SoundEvent> soundEvent) {}
-	public @Virtual @Override @NonNull String gatherChunkSourceStats() {
-		return "Chunks[C] W: " + getChunkSource().gatherStats() + " E: " + this.entityManager.gatherStats();
-	}
-	public @Virtual @Override void setRespawnData(LevelData.@NonNull RespawnData spawnPoint) {
-		((WritableLevelData) getLevelData()).setSpawn(spawnPoint);
-	}
+	public @Virtual @Override void setRespawnData(LevelData.@NonNull RespawnData spawnPoint) { ((WritableLevelData) getLevelData()).setSpawn(spawnPoint); }
 	public @Virtual @Override LevelData.@NonNull RespawnData getRespawnData() { return getLevelData().getRespawnData(); }
 	public @Virtual @Override @Nullable Entity getEntity(int entityId) { return getEntities().get(entityId); }
 	public @Virtual @Override @NonNull Collection<EnderDragonPart> dragonParts() { return this.dragonParts; }
@@ -190,7 +181,7 @@ public @ApiStatus.Internal @Virtual class SandboxLevel extends Level
 	public @Virtual @Override void levelEvent(@Nullable Entity source, int eventId, @NonNull BlockPos position, int data) {}
 	public @Virtual @Override void gameEvent(@NonNull Holder<GameEvent> event, @NonNull Vec3 emitterPosition, GameEvent.@NonNull Context emitter) {}
 	public @Virtual @Override @NonNull List<? extends Player> players() { return this.players; }
-	public @Virtual @Override @NonNull Holder<Biome> getUncachedNoiseBiome(int biomeX, int biomeY, int biomeZ) { return this.fallbackBiome; }
+	public @Virtual @Override @NonNull Holder<Biome> getUncachedBiome(int x, int y, int z) { return this.fallbackBiome; }
 	public @Virtual @Override int getSeaLevel() { return SEA_LEVEL; }
 	public @Virtual @Override @NonNull FeatureFlagSet enabledFeatures() { return FEATURES; }
 	public @Virtual @Override @NonNull WorldBorder getWorldBorder() { return this.worldBorder; }

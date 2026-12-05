@@ -116,19 +116,16 @@ public @Virtual class SandboxLevel extends Level
 	public static final SandboxLevel INSTANCE = new SandboxLevel();
 	// ==================================================
 	public SandboxLevel() {
-		this(new SandboxLevelData(), Level.OVERWORLD, DynamicRegistryAccess.LEVEL, Holder.direct(DIMENSION_TYPE), true, true, 0, 1);
+		this(new SandboxLevelData(), Level.OVERWORLD, DynamicRegistryAccess.LEVEL, Holder.direct(DIMENSION_TYPE), true, 1);
 	}
-	public SandboxLevel(WritableLevelData properties, ResourceKey<Level> registryRef, RegistryAccess registryManager, Holder<DimensionType> dimensionEntry, boolean isClient, boolean debugWorld, long seed, int maxChainedNeighborUpdates) {
-		super(properties, registryRef, registryManager, dimensionEntry, isClient, debugWorld, seed, maxChainedNeighborUpdates);
+	public SandboxLevel(WritableLevelData properties, ResourceKey<Level> registryRef, RegistryAccess registryManager, Holder<DimensionType> dimensionEntry, boolean isClient, int maxChainedNeighborUpdates) {
+		super(properties, registryRef, registryManager, dimensionEntry, isClient, maxChainedNeighborUpdates);
 	}
 	// ==================================================
 	public @Virtual @Override void sendBlockUpdated(BlockPos position, BlockState oldState, BlockState newState, int flags) {}
 	public @Virtual @Override void playSeededSound(@Nullable Entity source, double x, double y, double z, Holder<SoundEvent> sound, SoundSource category, float volume, float pitch, long speed) {}
 	public @Virtual @Override void playSeededSound(@Nullable Entity source, Entity entity, Holder<SoundEvent> sound, SoundSource category, float volume, float pitch, long speed) {}
 	public @Virtual @Override void explode(@Nullable Entity entity, @Nullable DamageSource damageSource, @Nullable ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire, ExplosionInteraction explosionSourceType, ParticleOptions smallParticle, ParticleOptions largeParticle, WeightedList<ExplosionParticleInfo> blockParticles, Holder<SoundEvent> soundEvent) {}
-	public @Virtual @Override String gatherChunkSourceStats() {
-        return "Chunks[C] W: " + getChunkSource().gatherStats() + " E: " + this.entityManager.gatherStats();
-	}
 	public @Virtual @Override void setRespawnData(LevelData.RespawnData spawnPoint) {}
 	public @Virtual @Override LevelData.RespawnData getRespawnData() { return getLevelData().getRespawnData(); }
 	public @Virtual @Override @Nullable Entity getEntity(int entityId) { return getEntities().get(entityId); }
@@ -145,7 +142,7 @@ public @Virtual class SandboxLevel extends Level
 	public @Virtual @Override void levelEvent(@Nullable Entity source, int eventId, BlockPos position, int data) {}
 	public @Virtual @Override void gameEvent(Holder<GameEvent> event, Vec3 emitterPosition, GameEvent.Context emitter) {}
 	public @Virtual @Override List<? extends Player> players() { return this.players; }
-	public @Virtual @Override Holder<Biome> getUncachedNoiseBiome(int biomeX, int biomeY, int biomeZ) { return registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS); }
+	public @Virtual @Override Holder<Biome> getUncachedBiome(int x, int y, int z) { return registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS); }
 	public @Virtual @Override int getSeaLevel() { return 0; }
 	public @Virtual @Override FeatureFlagSet enabledFeatures() { return FEATURES; }
 	public @Virtual @Override WorldBorder getWorldBorder() { return this.worldBorder; }
