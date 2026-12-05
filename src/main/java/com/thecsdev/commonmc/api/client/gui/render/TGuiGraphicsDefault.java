@@ -1,10 +1,10 @@
 package com.thecsdev.commonmc.api.client.gui.render;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.thecsdev.commonmc.resource.TSprites;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -32,7 +32,7 @@ final class TGuiGraphicsDefault extends TGuiGraphics
 	}
 	// --------------------------------------------------
 	public final @Override void drawTexture(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull GuiPipeline renderPipeline, @NotNull Identifier id,
 			int x, int y, int width, int height,
 			float uvX, float uvY, int uvWidth, int uvHeight,
 			int textureWidth, int textureHeight, int color)
@@ -41,7 +41,7 @@ final class TGuiGraphicsDefault extends TGuiGraphics
 	}
 
 	public final @Override void drawGuiSprite(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull GuiPipeline renderPipeline, @NotNull Identifier id,
 			int x, int y, int width, int height, int color)
 	{
 		getNative().blitSprite(renderPipeline, id, x, y, width, height, color);

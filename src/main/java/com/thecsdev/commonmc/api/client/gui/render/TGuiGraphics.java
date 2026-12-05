@@ -2,7 +2,6 @@ package com.thecsdev.commonmc.api.client.gui.render;
 
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.platform.cursor.CursorType;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.thecsdev.common.util.annotations.Virtual;
 import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.screen.TScreen;
@@ -13,6 +12,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -30,7 +30,7 @@ import org.joml.Vector3f;
 
 import java.util.Objects;
 
-import static net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
+import static net.minecraft.client.gui.GuiPipeline.TEXTURED;
 
 /**
  * An extension of the game's {@link GuiGraphicsExtractor}, featuring additional
@@ -264,7 +264,7 @@ public abstract class TGuiGraphics
 			int x, int y, int width, int height,
 			int color)
 	{
-		drawTexture(GUI_TEXTURED, id, x, y, width, height, color);
+		drawTexture(TEXTURED, id, x, y, width, height, color);
 	}
 
 	/**
@@ -289,13 +289,13 @@ public abstract class TGuiGraphics
 			int textureWidth, int textureHeight,
 			int color)
 	{
-		drawTexture(GUI_TEXTURED, id, x, y, width, height, uvX, uvY, uvWidth, uvHeight, textureWidth, textureHeight, color);
+		drawTexture(TEXTURED, id, x, y, width, height, uvX, uvY, uvWidth, uvHeight, textureWidth, textureHeight, color);
 	}
 	// --------------------------------------------------
 	/**
 	 * Draws a rectangular texture from the loaded resource-packs,
-	 * using the {@link RenderPipeline} of your choosing.
-	 * @param renderPipeline The {@link RenderPipeline} to use.
+	 * using the {@link GuiPipeline} of your choosing.
+	 * @param renderPipeline The {@link GuiPipeline} to use.
 	 * @param id The texture's {@link Identifier}.
 	 * @param x X coordinate on the screen.
 	 * @param y Y coordinate on the screen.
@@ -304,7 +304,7 @@ public abstract class TGuiGraphics
 	 * @param color Texture ARGB color. It is recommended to use white (aka -1).
 	 */
 	public final void drawTexture(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull GuiPipeline renderPipeline, @NotNull Identifier id,
 			int x, int y, int width, int height,
 			int color)
 	{
@@ -313,8 +313,8 @@ public abstract class TGuiGraphics
 
 	/**
 	 * Draws a rectangular texture from the loaded resource-packs,
-	 * using the {@link RenderPipeline} of your choosing.
-	 * @param renderPipeline The {@link RenderPipeline} to use.
+	 * using the {@link GuiPipeline} of your choosing.
+	 * @param renderPipeline The {@link GuiPipeline} to use.
 	 * @param id The texture's {@link Identifier}.
 	 * @param x X coordinate on the screen.
 	 * @param y Y coordinate on the screen.
@@ -329,7 +329,7 @@ public abstract class TGuiGraphics
 	 * @param color Texture ARGB color. It is recommended to use white (aka -1).
 	 */
 	public abstract void drawTexture(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull GuiPipeline renderPipeline, @NotNull Identifier id,
 			int x, int y, int width, int height,
 			float uvX, float uvY, int uvWidth, int uvHeight,
 			int textureWidth, int textureHeight,
@@ -350,13 +350,13 @@ public abstract class TGuiGraphics
 			int x, int y, int width, int height,
 			int color)
 	{
-		drawGuiSprite(GUI_TEXTURED, id, x, y, width, height, color);
+		drawGuiSprite(TEXTURED, id, x, y, width, height, color);
 	}
 
 	/**
 	 * Draws a rectangular sprite using the game's GUI sprite system,
-	 * using the {@link RenderPipeline} of your choosing.
-	 * @param renderPipeline The {@link RenderPipeline} to use.
+	 * using the {@link GuiPipeline} of your choosing.
+	 * @param renderPipeline The {@link GuiPipeline} to use.
 	 * @param id The sprite's {@link Identifier}.
 	 * @param x Sprite X coordinate.
 	 * @param y Sprite Y coordinate.
@@ -366,7 +366,7 @@ public abstract class TGuiGraphics
 	 * @see AtlasIds#GUI
 	 */
 	public abstract void drawGuiSprite(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull GuiPipeline renderPipeline, @NotNull Identifier id,
 			int x, int y, int width, int height,
 			int color);
 	// ==================================================
@@ -394,7 +394,7 @@ public abstract class TGuiGraphics
 			int color, int sliceSize)
 	{
 		draw9SlicedTexture(
-				GUI_TEXTURED, id,
+				TEXTURED, id,
 				x, y, width, height,
 				u, v, uvWidth, uvHeight,
 				textureWidth, textureHeight,
@@ -424,7 +424,7 @@ public abstract class TGuiGraphics
 			int color)
 	{
 		drawRepeatingTexture(
-				GUI_TEXTURED, id,
+				TEXTURED, id,
 				x, y, width, height,
 				u, v, uvWidth, uvHeight,
 				textureWidth, textureHeight,
@@ -433,8 +433,8 @@ public abstract class TGuiGraphics
 	// --------------------------------------------------
 	/**
 	 * Draws a rectangular 9-slided texture from the loaded resource-packs,
-	 * using the {@link RenderPipeline} of your choosing.
-	 * @param renderPipeline The {@link RenderPipeline} to use.
+	 * using the {@link GuiPipeline} of your choosing.
+	 * @param renderPipeline The {@link GuiPipeline} to use.
 	 * @param id The texture's {@link Identifier}.
 	 * @param x X coordinate on the screen.
 	 * @param y Y coordinate on the screen.
@@ -450,7 +450,7 @@ public abstract class TGuiGraphics
 	 * @param sliceSize The size of the sliced pieces around the centerpiece.
 	 */
 	public final void draw9SlicedTexture(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull GuiPipeline renderPipeline, @NotNull Identifier id,
 			int x, int y, int width, int height,
 			float u, float v, int uvWidth, int uvHeight,
 			int textureWidth, int textureHeight,
@@ -483,7 +483,7 @@ public abstract class TGuiGraphics
 
 	/**
 	 * Draws a repeating texture in a given rectangular area,
-	 * using the {@link RenderPipeline} of your choosing.
+	 * using the {@link GuiPipeline} of your choosing.
 	 * @param id The texture's {@link Identifier}.
 	 * @param x X coordinate on the screen.
 	 * @param y Y coordinate on the screen.
@@ -498,7 +498,7 @@ public abstract class TGuiGraphics
 	 * @param color Texture ARGB color. It is recommended to use white (aka -1).
 	 */
 	public final void drawRepeatingTexture(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull GuiPipeline renderPipeline, @NotNull Identifier id,
 			int x, int y, int width, int height,
 			float u, float v, int uvWidth, int uvHeight,
 			int textureWidth, int textureHeight,

@@ -1,6 +1,5 @@
 package com.thecsdev.commonmc.api.client.gui.misc;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.thecsdev.common.properties.IntegerProperty;
 import com.thecsdev.common.properties.NotNullProperty;
 import com.thecsdev.common.util.annotations.Virtual;
@@ -8,12 +7,13 @@ import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.render.TGuiGraphics;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import static net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
+import static net.minecraft.client.gui.GuiPipeline.TEXTURED;
 
 /**
  * A {@link TElement} whose sole purpose is to render a sprite/texture.
@@ -24,10 +24,10 @@ public @Virtual class TTextureElement extends TElement
 	// ================================================== ==================================================
 	//                                    TTextureElement IMPLEMENTATION
 	// ================================================== ==================================================
-	private final NotNullProperty<RenderPipeline>   renderPipeline = new NotNullProperty<>(GUI_TEXTURED);
-	private final NotNullProperty<Identifier>       texture        = new NotNullProperty<>(MissingTextureAtlasSprite.getLocation());
-	private final NotNullProperty<Mode>             mode           = new NotNullProperty<>(Mode.TEXTURE);
-	private final IntegerProperty                   color          = new IntegerProperty(0xFFFFFFFF);
+	private final NotNullProperty<GuiPipeline> pipeline = new NotNullProperty<>(TEXTURED);
+	private final NotNullProperty<Identifier>  texture  = new NotNullProperty<>(MissingTextureAtlasSprite.getLocation());
+	private final NotNullProperty<Mode>        mode     = new NotNullProperty<>(Mode.TEXTURE);
+	private final IntegerProperty              color    = new IntegerProperty(0xFFFFFFFF);
 	// ==================================================
 	public TTextureElement() { this(null); }
 	public TTextureElement(@Nullable Identifier texture)
@@ -43,10 +43,10 @@ public @Virtual class TTextureElement extends TElement
 	}
 	// ==================================================
 	/**
-	 * Returns the {@link NotNullProperty} holding the {@link RenderPipeline}
+	 * Returns the {@link NotNullProperty} holding the {@link GuiPipeline}
 	 * used to render this {@link TTextureElement}.
 	 */
-	public final NotNullProperty<RenderPipeline> renderPipelineProperty() { return this.renderPipeline; }
+	public final NotNullProperty<GuiPipeline> pipelineProperty() { return this.pipeline; }
 
 	/**
 	 * Returns the {@link NotNullProperty} holding the sprite/texture.
@@ -67,7 +67,7 @@ public @Virtual class TTextureElement extends TElement
 	public @Virtual @Override void renderCallback(@NotNull TGuiGraphics pencil)
 	{
 		//get necessary property values
-		@NotNull  var pipeline = this.renderPipeline.get();
+		@NotNull  var pipeline = this.pipeline.get();
 		@Nullable var sprite   = this.texture.get();
 		          int color    = this.color.getI();
 
@@ -83,8 +83,8 @@ public @Virtual class TTextureElement extends TElement
 	// ================================================== ==================================================
 	/**
 	 * The method used to render a {@link TTextureElement}.
-	 * @see TGuiGraphics#drawTexture(RenderPipeline, Identifier, int, int, int, int, int)
-	 * @see TGuiGraphics#drawGuiSprite(RenderPipeline, Identifier, int, int, int, int, int)
+	 * @see TGuiGraphics#drawTexture(GuiPipeline, Identifier, int, int, int, int, int)
+	 * @see TGuiGraphics#drawGuiSprite(GuiPipeline, Identifier, int, int, int, int, int)
 	 */
 	public static enum Mode
 	{
