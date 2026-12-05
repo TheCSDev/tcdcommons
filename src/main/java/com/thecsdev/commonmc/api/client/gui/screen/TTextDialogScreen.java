@@ -80,7 +80,7 @@ public final class TTextDialogScreen extends TScreenPlus implements ILastScreenP
 	{
 		if(this.lastScreen == null) return;
 		//the last screen is to be visually rendered below this screen
-		this.lastScreen.extractRenderState(pencil.getNative(), pencil.getMouseX(), pencil.getMouseY(), pencil.getDeltaTicks());
+		this.lastScreen.extractRenderState(pencil.getNative());
 		//followed by a white plane background so it's easier to tell screens apart
 		final var bb = getBounds();
 		pencil.fillColor(bb.x, bb.y, bb.width, bb.height, 0x22FFFFFF);

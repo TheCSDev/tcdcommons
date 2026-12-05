@@ -174,10 +174,10 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		((AccessorTElement)(Object)this.target)._tick();
 		super.tick();
 	}
-	public final @Override void extractRenderState(@NotNull GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
-		final var tgg = TGuiGraphics.createInstance(context, mouseX, mouseY, deltaTicks);
+	public final @Override void extractRenderState(@NotNull GuiGraphicsExtractor context) {
+		final var tgg = TGuiGraphics.createInstance(context, context.mouseX(), context.mouseY(), context.partialTicks());
 		tgg.renderTScreen(this.target);
-		super.extractRenderState(context, mouseX, mouseY, deltaTicks);
+		super.extractRenderState(context);
 	}
 	// ==================================================
 	public final @Override boolean keyPressed(@NotNull KeyEvent e) {
