@@ -304,7 +304,7 @@ public final class TTextFieldWidget extends TElement
 				//prerequisites
 				final int     key    = context.getScanCode();
 				final boolean extend = hasShiftModifier(context); //for extending the selection
-				final var     event  = new KeyEvent(key, context.getKeyCode(), context.getModifiers());
+				final var     event  = new KeyEvent(key, context.getKeyCode(), context.getModifiers(), false);
 				final boolean byWord = event.hasControlDown() && !event.hasAltDown(); //for word navigation and deletion
 
 				//[Ctrl + A] selecting all
