@@ -15,9 +15,9 @@ public interface CommandEvent
 {
 	// ==================================================
 	/**
-	 * <b>Trigger:</b> Initialization of {@link Commands}.<br>
+	 * <b>Trigger:</b> Vanilla command registration.<br>
 	 * <b>Thread:</b> Unknown | Main (server) (likely)
-	 * @see Commands#Commands(Commands.CommandSelection, CommandBuildContext)
+	 * @see Commands#registerVanillaCommands(CommandDispatcher, Commands.CommandSelection, CommandBuildContext)
 	 */
 	Event<InitCommands> INIT_COMMANDS = Events.createLoop();
 	// ==================================================
