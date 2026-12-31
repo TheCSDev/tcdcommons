@@ -1,6 +1,7 @@
 package com.thecsdev.commonmc.client.mixin.events;
 
 import com.thecsdev.commonmc.api.client.gui.screen.TScreenWrapper;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -18,7 +19,7 @@ public abstract class MixinHud
 	private @Final @Shadow Minecraft minecraft;
 	// ==================================================
 	@Inject(method = "extractHotbarAndDecorations", at = @At("HEAD"), cancellable = true, require = 0)
-	private final void onExtractHotbarAndDecorations(GuiGraphicsExtractor graphics, CallbackInfo ci)
+	private final void onExtractHotbarAndDecorations(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci)
 	{
 		//cancel hotbar rendering if a currently opened t-screen does not allow this
 		if(this.minecraft.gui.screen() instanceof TScreenWrapper<?> tsw && !tsw.isAllowingInGameHud())

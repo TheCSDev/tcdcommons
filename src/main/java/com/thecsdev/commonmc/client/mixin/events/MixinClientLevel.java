@@ -13,8 +13,7 @@ public abstract class MixinClientLevel
 {
 	// ==================================================
 	@Inject(method = "<init>", at = @At("RETURN"))
-	private void onInit(CallbackInfo ci)
-	{
+	private void onInit(CallbackInfo ci) {
 		Minecraft.getInstance().execute(() ->
 				ClientEvent.LEVEL_INIT.invoker().invoke((ClientLevel)(Object)this));
 	}
