@@ -28,7 +28,6 @@ public class TCDCommonsClient extends TCDCommons
 			//do not do this if this feature is disabled
 			if(!getConfig().updateItemGroupsOnJoin()) return;
 			// ----------
-			//noinspection resource | huh? this warning makes 0 sense in this context
 			final var level  = localPlayer.level();
 			final var client = ((AccessorLocalPlayer)localPlayer).getMinecraft();
 			// ----------

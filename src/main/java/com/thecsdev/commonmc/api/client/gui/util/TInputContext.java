@@ -2,6 +2,7 @@ package com.thecsdev.commonmc.api.client.gui.util;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -64,18 +65,18 @@ public final class TInputContext
 		}
 	}
 	// ==================================================
-	private final InputType inputType;
-	private final @Nullable Integer keyCode, scanCode, keyModifiers;
-	private final @Nullable Character character;
-	private final @Nullable Double mouseX, mouseY;
-	private final @Nullable Integer mouseButton;
-	private final @Nullable Double scrollX, scrollY;
-	private final @Nullable Double mouseDeltaX, mouseDeltaY;
+	private final @NotNull  InputType inputType;
+	private final @Nullable Integer   keyCode, scanCode, nodifiers;
+	private final @Nullable Integer   codePoint;
+	private final @Nullable Double    mouseX, mouseY;
+	private final @Nullable Integer   mouseButton;
+	private final @Nullable Double    scrollX, scrollY;
+	private final @Nullable Double    mouseDeltaX, mouseDeltaY;
 	// ==================================================
 	private TInputContext(
-			InputType inputType,
-			@Nullable Integer keyCode, @Nullable Integer scanCode, @Nullable Integer keyModifiers,
-			@Nullable Character character,
+			@NotNull InputType inputType,
+			@Nullable Integer keyCode, @Nullable Integer scanCode, @Nullable Integer modifiers,
+			@Nullable Integer codePoint,
 			@Nullable Double mouseX, @Nullable Double mouseY, @Nullable Integer mouseButton,
 			@Nullable Double scrollX, @Nullable Double scrollY,
 			@Nullable Double mouseDeltaX, @Nullable Double mouseDeltaY)
@@ -83,8 +84,8 @@ public final class TInputContext
 		this.inputType    = Objects.requireNonNull(inputType);
 		this.keyCode      = keyCode;
 		this.scanCode     = scanCode;
-		this.keyModifiers = keyModifiers;
-		this.character    = character;
+		this.nodifiers    = modifiers;
+		this.codePoint    = codePoint;
 		this.mouseX       = mouseX;
 		this.mouseY       = mouseY;
 		this.mouseButton  = mouseButton;
@@ -96,8 +97,8 @@ public final class TInputContext
 	// ==================================================
 	public final @Override int hashCode()
 	{
-		return Objects.hash(this.inputType, this.keyCode, this.scanCode, this.keyModifiers,
-				this.character, this.mouseX, this.mouseY, this.mouseButton, this.scrollX,
+		return Objects.hash(this.inputType, this.keyCode, this.scanCode, this.nodifiers,
+				this.codePoint, this.mouseX, this.mouseY, this.mouseButton, this.scrollX,
 				this.scrollY, this.mouseDeltaX, this.mouseDeltaY);
 	}
 	public final @Override boolean equals(Object obj)
@@ -107,8 +108,8 @@ public final class TInputContext
 			return Objects.equals(this.inputType, other.inputType) &&
 				Objects.equals(this.keyCode, other.keyCode) &&
 				Objects.equals(this.scanCode, other.scanCode) &&
-				Objects.equals(this.keyModifiers, other.keyModifiers) &&
-				Objects.equals(this.character, other.character) &&
+				Objects.equals(this.nodifiers, other.nodifiers) &&
+				Objects.equals(this.codePoint, other.codePoint) &&
 				Objects.equals(this.mouseX, other.mouseX) &&
 				Objects.equals(this.mouseY, other.mouseY) &&
 				Objects.equals(this.mouseButton, other.mouseButton) &&
@@ -141,11 +142,14 @@ public final class TInputContext
 
 	/**
 	 * Creates and returns a {@link TInputContext} for {@link InputType#CHAR_TYPE}.
-	 * @param character The typed {@link Character}.
+	 * @param codePoint The typed Unicode code point.
 	 * @param modifiers The key modifiers.
+	 * @throws IllegalArgumentException If the code point is out of range.
 	 */
-	public static final TInputContext ofCharType(char character, int modifiers) {
-		return new TInputContext(InputType.CHAR_TYPE, null, null, modifiers, character, null, null, null, null, null, null, null);
+	public static final TInputContext ofCharType(int codePoint, int modifiers) throws IllegalArgumentException {
+		if(!Character.isValidCodePoint(codePoint))
+			throw new IllegalArgumentException("Invalid Unicode code point: " + codePoint);
+		return new TInputContext(InputType.CHAR_TYPE, null, null, modifiers, codePoint, null, null, null, null, null, null, null);
 	}
 
 	/**
@@ -154,8 +158,20 @@ public final class TInputContext
 	 * @param mouseY Mouse Y position.
 	 * @param button The pressed mouse button.
 	 */
+	@Deprecated(forRemoval = true)
 	public static final TInputContext ofMousePress(double mouseX, double mouseY, int button) {
 		return new TInputContext(InputType.MOUSE_PRESS, null, null, null, null, mouseX, mouseY, button, null, null, null, null);
+	}
+
+	/**
+	 * Creates and returns a {@link TInputContext} for {@link InputType#MOUSE_PRESS}.
+	 * @param mouseX Mouse X position.
+	 * @param mouseY Mouse Y position.
+	 * @param button The pressed mouse button.
+	 * @param modifiers Mouse button modifiers.
+	 */
+	public static final TInputContext ofMousePress(double mouseX, double mouseY, int button, int modifiers) {
+		return new TInputContext(InputType.MOUSE_PRESS, null, null, modifiers, null, mouseX, mouseY, button, null, null, null, null);
 	}
 
 	/**
@@ -164,12 +180,24 @@ public final class TInputContext
 	 * @param mouseY Mouse Y position.
 	 * @param button The pressed mouse button.
 	 */
+	@Deprecated(forRemoval = true)
 	public static final TInputContext ofMouseRelease(double mouseX, double mouseY, int button) {
 		return new TInputContext(InputType.MOUSE_RELEASE, null, null, null, null, mouseX, mouseY, button, null, null, null, null);
 	}
 
 	/**
 	 * Creates and returns a {@link TInputContext} for {@link InputType#MOUSE_RELEASE}.
+	 * @param mouseX Mouse X position.
+	 * @param mouseY Mouse Y position.
+	 * @param button The pressed mouse button.
+	 * @param modifiers Mouse button modifiers.
+	 */
+	public static final TInputContext ofMouseRelease(double mouseX, double mouseY, int button, int modifiers) {
+		return new TInputContext(InputType.MOUSE_RELEASE, null, null, modifiers, null, mouseX, mouseY, button, null, null, null, null);
+	}
+
+	/**
+	 * Creates and returns a {@link TInputContext} for {@link InputType#MOUSE_MOVE}.
 	 * @param mouseX Mouse X position.
 	 * @param mouseY Mouse Y position.
 	 */
@@ -218,16 +246,26 @@ public final class TInputContext
 	public final @Nullable Integer getScanCode() { return this.scanCode; }
 
 	/**
+	 * {@link Deprecated} because this method was renamed to {@link #getModifiers()}.
+	 * Please use {@link #getModifiers()} instead.
+	 */
+	@Deprecated(forRemoval = true)
+	public final @Nullable Integer getKeyModifiers() { return this.nodifiers; }
+
+	/**
 	 * @see InputType#KEY_PRESS
 	 * @see InputType#KEY_RELEASE
 	 * @see InputType#CHAR_TYPE
+	 * @see InputType#MOUSE_PRESS
+	 * @see InputType#MOUSE_RELEASE
 	 */
-	public final @Nullable Integer getKeyModifiers() { return this.keyModifiers; }
+	public final @Nullable Integer getModifiers() { return this.nodifiers; }
 
 	/**
+	 * Returns the typed Unicode code point, or {@code null} for other input types.
 	 * @see InputType#CHAR_TYPE
 	 */
-	public final @Nullable Character getCharacter() { return this.character; }
+	public final @Nullable Integer getCodePoint() { return this.codePoint; }
 
 	/**
 	 * @see InputType#MOUSE_PRESS
@@ -250,6 +288,13 @@ public final class TInputContext
 	 * @see InputType#MOUSE_RELEASE
 	 */
 	public final @Nullable Integer getMouseButton() { return this.mouseButton; }
+
+	/**
+	 * @return Always {@code false}.
+	 * @deprecated Double-click detection is no longer provided by {@link TInputContext}.
+	 */
+	@Deprecated(forRemoval = true, since = "5.10.0")
+	public final boolean isDoubleClick() { return false; }
 
 	/**
 	 * @see InputType#MOUSE_SCROLL
