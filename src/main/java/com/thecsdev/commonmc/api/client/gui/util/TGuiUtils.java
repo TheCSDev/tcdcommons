@@ -46,7 +46,7 @@ public final class TGuiUtils
 	 */
 	public static final void playGuiButtonClickSound() {
 		Minecraft.getInstance().getSoundManager()
-			.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+			.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
 	}
 
 	/**
@@ -54,7 +54,7 @@ public final class TGuiUtils
 	 */
 	public static final void playGuiHoverSound() {
 		Minecraft.getInstance().getSoundManager().play(
-				SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT, 1.8f, 0.05f));
+				SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT.value(), 1.8f, 0.05f));
 	}
 
 	/**
@@ -63,7 +63,7 @@ public final class TGuiUtils
 	 */
 	public static final void playGuiTypingSound() {
 		Minecraft.getInstance().getSoundManager().play(
-				SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT, 1 + (RNG.nextFloat() * 0.3f), 0.05f));
+				SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT.value(), 1 + (RNG.nextFloat() * 0.3f), 0.05f));
 	}
 	// ==================================================
 	/**
