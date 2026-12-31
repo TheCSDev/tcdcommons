@@ -16,8 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import static com.thecsdev.commonmc.api.client.gui.util.TGuiUtils.playGuiButtonClickSound;
 import static com.thecsdev.commonmc.api.client.gui.util.TInputContext.InputType.*;
 import static java.lang.Math.*;
-import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LEFT;
-import static org.lwjgl.sdl.SDLScancode.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /**
  * A GUI slider that lets a user select a value by moving a handle along a track.
@@ -185,7 +184,7 @@ public @Virtual class TSliderWidget extends TButtonWidget
 
 		//handle click and dragging
 		//(must return true for both drag and mouse press)
-		if(context.getInputType() == MOUSE_DRAG && pressedProperty().getZ() && context.getMouseButton() == SDL_BUTTON_LEFT) {
+		if(context.getInputType() == MOUSE_DRAG && pressedProperty().getZ() && context.getMouseButton() == GLFW_MOUSE_BUTTON_LEFT) {
 			//move knob to cursor position
 			final var kbb = this.knobBounds.get();
 			final int w2  = kbb.width / 2, h2 = kbb.height / 2;
@@ -201,11 +200,11 @@ public @Virtual class TSliderWidget extends TButtonWidget
 		{
 			final double sensitivity = 0.05;
 			double dX = 0, dY = 0;
-			switch(context.getScanCode()) {
-				case SDL_SCANCODE_LEFT:  dX -= sensitivity; break;
-				case SDL_SCANCODE_RIGHT: dX += sensitivity; break;
-				case SDL_SCANCODE_UP:    dY -= sensitivity; break;
-				case SDL_SCANCODE_DOWN:  dY += sensitivity; break;
+			switch(context.getKeyCode()) {
+				case GLFW_KEY_LEFT:  dX -= sensitivity; break;
+				case GLFW_KEY_RIGHT: dX += sensitivity; break;
+				case GLFW_KEY_UP:    dY -= sensitivity; break;
+				case GLFW_KEY_DOWN:  dY += sensitivity; break;
 				default: break;
 			}
 			if(dX != 0 || dY != 0) {

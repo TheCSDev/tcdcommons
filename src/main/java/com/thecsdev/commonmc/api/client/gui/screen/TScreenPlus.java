@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Objects;
 import java.util.function.Predicate;
 
-import static org.lwjgl.sdl.SDLScancode.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /**
  * Same as {@link TScreen}, but with some extra features such as arrow-key
@@ -42,11 +42,11 @@ public abstract class TScreenPlus extends TScreen
 		if(context.getInputType() == TInputContext.InputType.KEY_PRESS)
 		{
 			//obtain the direction based on the pressed key-code
-			final CompassDirection direction = switch(context.getScanCode()) {
-				case SDL_SCANCODE_UP    -> CompassDirection.NORTH;
-				case SDL_SCANCODE_DOWN  -> CompassDirection.SOUTH;
-				case SDL_SCANCODE_LEFT  -> CompassDirection.WEST;
-				case SDL_SCANCODE_RIGHT -> CompassDirection.EAST;
+			final CompassDirection direction = switch(context.getKeyCode()) {
+				case GLFW_KEY_UP    -> CompassDirection.NORTH;
+				case GLFW_KEY_DOWN  -> CompassDirection.SOUTH;
+				case GLFW_KEY_LEFT  -> CompassDirection.WEST;
+				case GLFW_KEY_RIGHT -> CompassDirection.EAST;
 				case null, default  -> null;
 			};
 			if(direction == null) return false;
