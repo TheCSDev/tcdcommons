@@ -6,7 +6,7 @@ import com.thecsdev.commonmc.TCDCommons;
 import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.panel.TPanelElement;
 import com.thecsdev.commonmc.api.client.gui.widget.TClickableWidget;
-import com.thecsdev.commonmc.api.client.gui.widget.text.TSimpleTextFieldWidget;
+import com.thecsdev.commonmc.api.client.gui.widget.text.TTextFieldWidget;
 import com.thecsdev.commonmc.client.mixin.hooks.AccessorGameRenderer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -59,7 +59,7 @@ public final class TGuiUtils
 
 	/**
 	 * Plays a GUI sound for when the user types textual input into a
-	 * {@link TSimpleTextFieldWidget}. Text input typing noises.
+	 * {@link TTextFieldWidget}. Text input typing noises.
 	 */
 	public static final void playGuiTypingSound() {
 		Minecraft.getInstance().getSoundManager().play(

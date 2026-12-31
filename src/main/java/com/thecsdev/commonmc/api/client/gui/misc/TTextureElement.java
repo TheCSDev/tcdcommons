@@ -24,10 +24,10 @@ public @Virtual class TTextureElement extends TElement
 	// ================================================== ==================================================
 	//                                    TTextureElement IMPLEMENTATION
 	// ================================================== ==================================================
-	private final NotNullProperty<RenderPipeline>   renderPipeline = new NotNullProperty<>(GUI_TEXTURED);
-	private final NotNullProperty<Identifier>       texture        = new NotNullProperty<>(MissingTextureAtlasSprite.getLocation());
-	private final NotNullProperty<Mode>             mode           = new NotNullProperty<>(Mode.TEXTURE);
-	private final IntegerProperty                   color          = new IntegerProperty(0xFFFFFFFF);
+	private final NotNullProperty<RenderPipeline> pipeline = new NotNullProperty<>(GUI_TEXTURED);
+	private final NotNullProperty<Identifier>     texture  = new NotNullProperty<>(MissingTextureAtlasSprite.getLocation());
+	private final NotNullProperty<Mode>           mode     = new NotNullProperty<>(Mode.TEXTURE);
+	private final IntegerProperty                 color    = new IntegerProperty(0xFFFFFFFF);
 	// ==================================================
 	public TTextureElement() { this(null); }
 	public TTextureElement(@Nullable Identifier texture)
@@ -45,8 +45,9 @@ public @Virtual class TTextureElement extends TElement
 	/**
 	 * Returns the {@link NotNullProperty} holding the {@link RenderPipeline}
 	 * used to render this {@link TTextureElement}.
+	 * @since 5.10.0
 	 */
-	public final NotNullProperty<RenderPipeline> renderPipelineProperty() { return this.renderPipeline; }
+	public final NotNullProperty<RenderPipeline> pipelineProperty() { return this.pipeline; }
 
 	/**
 	 * Returns the {@link NotNullProperty} holding the sprite/texture.
@@ -67,7 +68,7 @@ public @Virtual class TTextureElement extends TElement
 	public @Virtual @Override void renderCallback(@NotNull TGuiGraphics pencil)
 	{
 		//get necessary property values
-		@NotNull  var pipeline = this.renderPipeline.get();
+		@NotNull  var pipeline = this.pipeline.get();
 		@Nullable var sprite   = this.texture.get();
 		          int color    = this.color.getI();
 
