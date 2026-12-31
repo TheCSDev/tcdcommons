@@ -29,9 +29,7 @@ import static com.thecsdev.commonmc.TCDCommons.LOGGER;
 import static com.thecsdev.commonmc.TCDCommonsConfig.FLAG_DEV_ENV;
 import static com.thecsdev.commonmc.api.client.gui.util.TGuiUtils.isShiftDown;
 import static java.lang.System.nanoTime;
-import static org.lwjgl.sdl.SDLKeyboard.SDL_ClearComposition;
-import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_RIGHT;
-import static org.lwjgl.sdl.SDLScancode.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /**
  * The {@link TScreenWrapper} serves as an adapter for the {@link TScreen}
@@ -86,7 +84,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		//cancel composition on focus changes
 		target.focused.addChangeListener((_, _, _) -> {
 			if(this.minecraft.gui.screen() == this)
-				SDL_ClearComposition(this.minecraft.getWindow().handle());
+				glfwResetPreeditText(this.minecraft.getWindow().handle());
 			clearImePreedit();
 		});
 	}
@@ -129,7 +127,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 			//invoke the corresponding callback method
 			this.target.openCallback();
 			//tell the game's input manager to start handling text input for this screen
-			Minecraft.getInstance().textInputManager().startTextInput(this);
+			Minecraft.getInstance().textInputManager().startTextInput();
 		});
 	}
 	// --------------------------------------------------
@@ -158,7 +156,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 			//invoke the corresponding callback method
 			this.target.closeCallback();
 			//tell the game's input manager to stop handling text input for this screen
-			Minecraft.getInstance().textInputManager().stopTextInput(this);
+			Minecraft.getInstance().textInputManager().stopTextInput();
 
 			//FIXME - Hacky workaround for allowing "last/previous screens" to be rendered in the background.
 			//        Problem is that this workaround enables a route thru which #clear() is never called.
@@ -182,11 +180,11 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	// ==================================================
 	public final @Override boolean keyPressed(@NotNull KeyEvent e) {
 		if(super.keyPressed(e)) return true;
-		else return sendInput(TInputContext.ofKeyPress(e.keycode(), e.input(), e.modifiers()));
+		else return sendInput(TInputContext.ofKeyPress(e.key(), e.scancode(), e.modifiers()));
 	}
 	public final @Override boolean keyReleased(@NotNull KeyEvent e) {
 		if(super.keyReleased(e)) return true;
-		else return sendInput(TInputContext.ofKeyRelease(e.keycode(), e.input(), e.modifiers()));
+		else return sendInput(TInputContext.ofKeyRelease(e.key(), e.scancode(), e.modifiers()));
 	}
 	public final @Override boolean charTyped(@NotNull CharacterEvent e) {
 		if(super.charTyped(e)) return true;
@@ -368,7 +366,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		if(context.getInputType() == TInputContext.InputType.KEY_PRESS)
 		{
 			//handle tab-navigation
-			if(context.getScanCode() == SDL_SCANCODE_TAB)
+			if(context.getKeyCode() == GLFW_KEY_TAB)
 			{
 				//prepare for navigation
 				final var          forward = !isShiftDown();
@@ -389,20 +387,20 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 				return true;
 			}
 			//handle context menu key
-			else if(context.getScanCode() == SDL_SCANCODE_APPLICATION) {
+			else if(context.getKeyCode() == GLFW_KEY_MENU) {
 				//attempt to show the context menu of the focused element
 				final @Nullable var focused = this.target.focused.get();
 				if(focused != null && focused.showContextMenu() != null)
 					return true; //return ONLY IF successful, no returning false!
 			}
 			//handle closing on escape
-			else if(context.getScanCode() == SDL_SCANCODE_ESCAPE) { onClose(); return true; }
+			else if(context.getKeyCode() == GLFW_KEY_ESCAPE) { onClose(); return true; }
 		}
 
 		//additional mouse-press logic
 		else if(context.getInputType() == TInputContext.InputType.MOUSE_PRESS) {
 			//noinspection DataFlowIssue - handle right-clicking for opening context-menus
-			if(context.getMouseButton() == SDL_BUTTON_RIGHT) {
+			if(context.getMouseButton() == GLFW_MOUSE_BUTTON_RIGHT) {
 				//attempt to show the context menu of the hovered element
 				final @Nullable var hovered = this.target.hovered.get();
 				if(hovered != null && hovered.showContextMenu() != null)

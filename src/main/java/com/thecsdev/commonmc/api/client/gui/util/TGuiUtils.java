@@ -19,16 +19,13 @@ import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.sdl.SDLScancode;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Random;
 
-import static org.lwjgl.sdl.SDLKeyboard.SDL_GetModState;
-import static org.lwjgl.sdl.SDLKeycode.SDL_KMOD_CAPS;
-import static org.lwjgl.sdl.SDLKeycode.SDL_KMOD_NUM;
-import static org.lwjgl.sdl.SDLScancode.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /**
  * {@link TCDCommons} API's GUI-related utility methods.
@@ -85,11 +82,12 @@ public final class TGuiUtils
 	}
 	// ==================================================
 	/**
-	 * Returns {@code true} is a given key is currently held down.
-	 * @param scanCode The key's scan-code from {@link SDLScancode}.
+	 * Returns {@code true} is a given key is currently held down
+	 * for the current game window.
+	 * @param keyCode The {@link GLFW} key code.
 	 */
-	public static final boolean isKeyDown(int scanCode) {
-		return InputConstants.isKeyDown(scanCode);
+	public static final boolean isKeyDown(int keyCode) {
+		return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), keyCode);
 	}
 
 	/**
@@ -97,7 +95,7 @@ public final class TGuiUtils
 	 * @see #isKeyDown(int)
 	 */
 	public static final boolean isCtrlDown() {
-		return isKeyDown(SDL_SCANCODE_LCTRL) || isKeyDown(SDL_SCANCODE_RCTRL);
+		return isKeyDown(GLFW_KEY_LEFT_CONTROL) || isKeyDown(GLFW_KEY_RIGHT_CONTROL);
 	}
 
 	/**
@@ -105,21 +103,7 @@ public final class TGuiUtils
 	 * @see #isKeyDown(int)
 	 */
 	public static final boolean isShiftDown() {
-		return isKeyDown(SDL_SCANCODE_LSHIFT) || isKeyDown(SDL_SCANCODE_RSHIFT);
-	}
-	// --------------------------------------------------
-	/**
-	 * Returns {@code true} if the "caps lock" state is "on".
-	 */
-	public static final boolean isCapsLockOn() {
-		return (SDL_GetModState() & SDL_KMOD_CAPS) != 0;
-	}
-
-	/**
-	 * Returns {@code true} if the "num lock" state is "on".
-	 */
-	public static final boolean isNumLockOn() {
-		return (SDL_GetModState() & SDL_KMOD_NUM) != 0;
+		return isKeyDown(GLFW_KEY_LEFT_SHIFT) || isKeyDown(GLFW_KEY_RIGHT_SHIFT);
 	}
 	// ==================================================
 	/**

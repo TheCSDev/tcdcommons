@@ -35,9 +35,7 @@ import static com.thecsdev.commonmc.api.client.gui.panel.TPanelElement.COLOR_OUT
 import static com.thecsdev.commonmc.api.client.gui.panel.TPanelElement.COLOR_OUTLINE_FOCUSED;
 import static com.thecsdev.commonmc.api.client.gui.util.CursorType.IBEAM;
 import static com.thecsdev.commonmc.api.client.gui.util.CursorType.NOT_ALLOWED;
-import static org.lwjgl.sdl.SDLKeycode.SDL_KMOD_SHIFT;
-import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LEFT;
-import static org.lwjgl.sdl.SDLScancode.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /**
  * A single-line text input widget.
@@ -233,7 +231,7 @@ public final class TTextFieldWidget extends TElement
 		{
 			//check for mouse button and if explicitly hovered
 			if(!isHovered()) return false;
-			else if(context.getMouseButton() != SDL_BUTTON_LEFT) {
+			else if(context.getMouseButton() != GLFW_MOUSE_BUTTON_LEFT) {
 				this.clickTracker.reset();
 				return false;
 			}
@@ -243,7 +241,7 @@ public final class TTextFieldWidget extends TElement
 			final boolean shift   = hasShiftModifier(context);
 			if(!focused || shift) this.clickTracker.reset();
 			if(!shift)
-				this.clickTracker.recordClick(SDL_BUTTON_LEFT, context.getMouseX(), context.getMouseY());
+				this.clickTracker.recordClick(GLFW_MOUSE_BUTTON_LEFT, context.getMouseX(), context.getMouseY());
 
 			//line selection, word selection, and caret placement
 			final var value = this.text.get();
@@ -273,7 +271,7 @@ public final class TTextFieldWidget extends TElement
 			case MOUSE_DRAG ->
 			{
 				//only handle LMB
-				if(context.getMouseButton() != SDL_BUTTON_LEFT)
+				if(context.getMouseButton() != GLFW_MOUSE_BUTTON_LEFT)
 					return false;
 				//preserve multi-click selection during small mouse movements
 				if(!this.clickTracker.isNearLastClick(context.getMouseX(), context.getMouseY()))
@@ -302,9 +300,9 @@ public final class TTextFieldWidget extends TElement
 			case KEY_PRESS ->
 			{
 				//prerequisites
-				final int     key    = context.getScanCode();
+				final int     key    = context.getKeyCode();
 				final boolean extend = hasShiftModifier(context); //for extending the selection
-				final var     event  = new KeyEvent(key, context.getKeyCode(), context.getModifiers());
+				final var     event  = new KeyEvent(context.getKeyCode(), context.getScanCode(), context.getModifiers());
 				final boolean byWord = event.hasControlDown() && !event.hasAltDown(); //for word navigation and deletion
 
 				//[Ctrl + A] selecting all
@@ -334,9 +332,9 @@ public final class TTextFieldWidget extends TElement
 				switch(key)
 				{
 					//moving the caret left and right
-					case SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT ->
+					case GLFW_KEY_LEFT, GLFW_KEY_RIGHT ->
 					{
-						final boolean isLeft = (key == SDL_SCANCODE_LEFT);
+						final boolean isLeft = (key == GLFW_KEY_LEFT);
 						//[Ctrl + Left/Right] navigation + holding [Shift] to select
 						if(byWord) {
 							moveCaret(value, findWordStep(value, this.caret, isLeft), extend);
@@ -349,12 +347,12 @@ public final class TTextFieldWidget extends TElement
 						return true;
 					}
 					//moving the caret to the start and end of text
-					case SDL_SCANCODE_HOME, SDL_SCANCODE_END -> {
-						moveCaret(value, key == SDL_SCANCODE_HOME ? 0 : value.length(), extend);
+					case GLFW_KEY_HOME, GLFW_KEY_END -> {
+						moveCaret(value, key == GLFW_KEY_HOME ? 0 : value.length(), extend);
 						return true;
 					}
 					//handling backspace and delete keys
-					case SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_DELETE ->
+					case GLFW_KEY_BACKSPACE, GLFW_KEY_DELETE ->
 					{
 						//deleting selections of text
 						if(start != end) {
@@ -363,7 +361,7 @@ public final class TTextFieldWidget extends TElement
 							break;
 						}
 						//delete a code point or word
-						final boolean isLeft = (key == SDL_SCANCODE_BACKSPACE);
+						final boolean isLeft = (key == GLFW_KEY_BACKSPACE);
 						final int     edge   = byWord ?
 								findWordStep(value, this.caret, isLeft) :
 								Util.offsetByCodepoints(value, this.caret, isLeft ? -1 : 1);
@@ -614,7 +612,7 @@ public final class TTextFieldWidget extends TElement
 	@ApiStatus.Internal
 	private static final boolean hasShiftModifier(@NotNull TInputContext context) {
 		final var modifiers = context.getModifiers();
-		return (modifiers != null) && ((modifiers & SDL_KMOD_SHIFT) != 0);
+		return (modifiers != null) && ((modifiers & GLFW_MOD_SHIFT) != 0);
 	}
 	// --------------------------------------------------
 	/**
