@@ -38,7 +38,7 @@ import static com.thecsdev.commonmc.api.client.gui.util.TInputContext.InputDisco
 import static com.thecsdev.commonmc.api.client.gui.util.TInputContext.InputType.MOUSE_PRESS;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
-import static org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_ESCAPE;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE;
 
 /**
  * A {@link TContextMenu} is a specialized {@link TElement} that represents a context menu
@@ -139,7 +139,7 @@ public @Virtual class TContextMenu extends TElement
 				//close this dropdown if a key press happens without focus
 				//to this dropdown or one of its (grand/)children
 				case KEY_PRESS: {
-					if(!isFocusAncestor() || context.getScanCode() == SDL_SCANCODE_ESCAPE)
+					if(!isFocusAncestor() || context.getKeyCode() == GLFW_KEY_ESCAPE)
 						return remove();
 					else break;
 				}

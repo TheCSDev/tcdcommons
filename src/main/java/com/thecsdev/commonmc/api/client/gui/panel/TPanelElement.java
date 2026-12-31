@@ -12,9 +12,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.NotNull;
 
-import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_LEFT;
-import static org.lwjgl.sdl.SDLMouse.SDL_BUTTON_MIDDLE;
-import static org.lwjgl.sdl.SDLScancode.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 /**
  * A panel element primarily featuring functionality like scrolling.
@@ -87,7 +85,8 @@ public @Virtual class TPanelElement extends TElement
 		switch(context.getInputType())
 		{
 			//mouse press should result in focus, so we return true here
-			case MOUSE_PRESS: return (context.getMouseButton() == SDL_BUTTON_LEFT || context.getMouseButton() == SDL_BUTTON_MIDDLE) && isFocusable();
+			case MOUSE_PRESS:
+				return (context.getMouseButton() == GLFW_MOUSE_BUTTON_LEFT || context.getMouseButton() == GLFW_MOUSE_BUTTON_MIDDLE) && isFocusable();
 			//mouse scroll should result in scrolling
 			case MOUSE_SCROLL: {
 				final int ss    = this.scrollSensitivity.getI();
@@ -120,11 +119,11 @@ public @Virtual class TPanelElement extends TElement
 				final int s = this.scrollSensitivity.getI();
 				int dX = 0, dY = 0;
 				//noinspection DataFlowIssue
-				switch(context.getScanCode()) {
-					case SDL_SCANCODE_UP:    dY += s; break;
-					case SDL_SCANCODE_DOWN:  dY -= s; break;
-					case SDL_SCANCODE_LEFT:  dX += s; break;
-					case SDL_SCANCODE_RIGHT: dX -= s; break;
+				switch(context.getKeyCode()) {
+					case GLFW_KEY_UP:    dY += s; break;
+					case GLFW_KEY_DOWN:  dY -= s; break;
+					case GLFW_KEY_LEFT:  dX += s; break;
+					case GLFW_KEY_RIGHT: dX -= s; break;
 					default: break;
 				}
 				if(dX != 0 || dY != 0) { scroll(dX, dY); return true; }
