@@ -13,7 +13,6 @@
 		"MixinClientPacketListener",
 		"MixinClientLevel",
 		"MixinScreen",
-		"MixinHud",
-		"MixinPictureInPictureRenderer"
+		"MixinHud"
 	]
 }
