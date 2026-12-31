@@ -58,7 +58,7 @@ public final @ApiStatus.Internal class SandboxLevels
 
 			//load dynamic registries using the prepared context
 			return RegistryDataLoader
-					.load(resources, context, RegistryDataLoader.WORLD_REGISTRIES, executor)
+					.load(resources, context, RegistryDataLoader.WORLDGEN_REGISTRIES, executor)
 					.thenApplyAsync(loaded ->
 					{
 						//merge static and dynamic registries

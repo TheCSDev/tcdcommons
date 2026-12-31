@@ -18,7 +18,6 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.attribute.EnvironmentAttributeMap;
 import net.minecraft.world.attribute.EnvironmentAttributeSystem;
-import net.minecraft.world.clock.ClockInstance;
 import net.minecraft.world.clock.ClockManager;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -26,6 +25,7 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ExplosionDamageCalculator;
@@ -33,6 +33,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkSource;
@@ -125,17 +126,13 @@ public @ApiStatus.Internal @Virtual class SandboxLevel extends Level
 		public final @Override void onTrackingEnd(@NonNull Entity object) {}
 		public final @Override void onSectionChange(@NonNull Entity object) {}
 	});
-	protected @NotNull ClockInstance                         clockInstance   = new ClockInstance() {
-		public final @Override long totalTicks() { return 0; }
-		public final @Override float partialTick() { return 0; }
-		public final @Override float rate() { return 0; }
-		public final @Override boolean isPaused() { return true; }
-	};
-	protected @NotNull ClockManager                          clockManager    = _ -> this.clockInstance;
+	protected @NotNull ClockManager                          clockManager    = _ -> 0;
 	protected @NotNull List<EnderDragonPart>                 dragonParts     = new ArrayList<>();
 	protected @NotNull TickRateManager                       tickRateManager = new TickRateManager();
 	protected @NotNull Scoreboard                            scoreboard      = new Scoreboard();
 	protected @NotNull RecipeAccess                          recipeAccess    = new SandboxLevelRecipes();
+	protected @NotNull PotionBrewing                         potionBrewing   = new PotionBrewing.Builder(FEATURES).build();
+	protected @NotNull FuelValues                            fuelValues      = new FuelValues.Builder(registryAccess(), FEATURES).build();
 	protected @NotNull ChunkSource                           chunkSource     = new SandboxLevelChunks(this);
 	protected @NotNull List<Player>                          players         = new ArrayList<>();
 	protected @NotNull WorldBorder                           worldBorder     = new WorldBorder();
@@ -186,6 +183,8 @@ public @ApiStatus.Internal @Virtual class SandboxLevel extends Level
 	protected @Virtual @Override @NonNull LevelEntityGetter<Entity> getEntities() { return this.entityManager.getEntityGetter(); }
 	public @Virtual @Override @NonNull ClockManager clockManager() { return this.clockManager; }
 	public @Virtual @Override @NonNull EnvironmentAttributeSystem environmentAttributes() { return ENV_ATTR_SYS; }
+	public @Virtual @Override @NonNull PotionBrewing potionBrewing() { return this.potionBrewing; }
+	public @Virtual @Override @NonNull FuelValues fuelValues() { return this.fuelValues; }
 	public @Virtual @Override @NonNull ChunkSource getChunkSource() { return this.chunkSource; }
 	public @Virtual @Override void levelEvent(@Nullable Entity source, int eventId, @NonNull BlockPos position, int data) {}
 	public @Virtual @Override void gameEvent(@NonNull Holder<GameEvent> event, @NonNull Vec3 emitterPosition, GameEvent.@NonNull Context emitter) {}
