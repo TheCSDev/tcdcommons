@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.TickRateManager;
@@ -106,7 +107,7 @@ public @ApiStatus.Internal @Virtual class SandboxLevel extends Level
 			-64,									//minimum Y
 			384,									//height
 			384,									//logical height
-			HolderSet.empty(),						//infiniburn
+			BlockTags.INFINIBURN_OVERWORLD,			//infiniburn
 			0.0F,									//ambient light
 			new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0),
 			DimensionType.Skybox.OVERWORLD,

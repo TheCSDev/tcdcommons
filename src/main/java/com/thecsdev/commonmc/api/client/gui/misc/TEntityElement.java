@@ -13,9 +13,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -37,7 +35,7 @@ public @Virtual class TEntityElement extends TElement
 	// ================================================== ==================================================
 	//                                     TEntityElement IMPLEMENTATION
 	// ================================================== ==================================================
-	private final NotNullProperty<EntityType<?>> entityType    = new NotNullProperty<>(EntityTypes.MARKER);
+	private final NotNullProperty<EntityType<?>> entityType    = new NotNullProperty<>(EntityType.MARKER);
 	private final BooleanProperty                followsCursor = new BooleanProperty(true);
 	private final DoubleProperty                 entityScale   = new DoubleProperty(1d);
 	// --------------------------------------------------
@@ -196,7 +194,7 @@ public @Virtual class TEntityElement extends TElement
 			//create the entity if not done so before
 			final var client = Minecraft.getInstance();
 
-			if(entityType == EntityTypes.PLAYER) try {
+			if(entityType == EntityType.PLAYER) try {
 				final var player = Objects.requireNonNull(client.player, "Missing 'Minecraft#player' instance");
 				CACHE.put(entityType, player);
 				return (E) player;
@@ -211,7 +209,7 @@ public @Virtual class TEntityElement extends TElement
 				if(level == null) level = SandboxLevel.INSTANCE;
 
 				final var entity = Objects.requireNonNull(
-						entityType.create(level, new EntitySpawnRequest(MOB_SUMMONED, true)),
+						entityType.create(level, MOB_SUMMONED),
 						"'EntityType#create(...)' returned 'null' for " + entityType);
 				entity.setId(nextEntityId());
 				CACHE.put(entityType, entity);
