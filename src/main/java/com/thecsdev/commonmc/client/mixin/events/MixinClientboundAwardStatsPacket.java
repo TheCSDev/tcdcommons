@@ -15,7 +15,7 @@ public abstract class MixinClientboundAwardStatsPacket
 {
 	// ==================================================
 	@Inject(method = "handle*", at = @At("RETURN"), require = 1, remap = true)
-	private void onHandle(ClientGamePacketListener clientPlayPacketListener, CallbackInfo callbackInfo)
+	private void onHandle(ClientGamePacketListener listener, CallbackInfo callbackInfo)
 	{
 		//execute handlers for this packet, but on the client's thread
 		final var client = Minecraft.getInstance();

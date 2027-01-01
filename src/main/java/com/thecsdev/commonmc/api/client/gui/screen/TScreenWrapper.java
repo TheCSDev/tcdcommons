@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -53,11 +54,39 @@ import static org.lwjgl.glfw.GLFW.*;
 public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 {
 	// ==================================================
-	private final @NotNull T target;
+	private final @NotNull  T        target;
+	private       @Nullable TElement imePreeditOwner;
 	// ==================================================
-	protected TScreenWrapper(@NotNull T target) {
+	/**
+	 * Creates a {@link TScreenWrapper} instance for a given {@link TScreen}.
+	 * @param target The {@link TScreen} for whom the wrapper is.
+	 * @throws NullPointerException If the argument is {@code null}.
+	 * @throws IllegalArgumentException If the given {@link TScreen} already has an associated
+	 *                                  {@link TScreenWrapper}.
+	 * @implNote As of {@code v5.8.0}, this constructor will associate this {@link TScreenWrapper}
+	 *           instance with the given {@link TScreen} instance, creating a permanent link between the
+	 *           two. This behavior is <b>crutial</b> to note!
+	 */
+	protected TScreenWrapper(@NotNull T target) throws NullPointerException, IllegalArgumentException
+	{
+		//initialize super and fields
 		super(Component.empty());
 		this.target = Objects.requireNonNull(target);
+
+		//enforce "only one TScreenWrapper per TScreen" rule
+		//noinspection SynchronizationOnLocalVariableOrMethodParameter
+		synchronized (target) {
+			if((target.screen instanceof TScreenWrapper<?> tsw) && tsw != this)
+				throw new IllegalArgumentException("Target already has an assigned wrapper");
+			target.screen = this; //claim the 'TScreen'
+		}
+
+		//cancel composition on focus changes
+		target.focused.addChangeListener((_, _, _) -> {
+			if(this.minecraft.screen == this)
+				glfwResetPreeditText(this.minecraft.getWindow().handle());
+			clearImePreedit();
+		});
 	}
 	// --------------------------------------------------
 	public @Override String toString() {
@@ -92,13 +121,19 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	// ==================================================
 	public final @Override void added() {
 		this.minecraft.schedule(() -> {
-			if(this.minecraft.screen == this) this.target.openCallback();
+			//do nothing in case something closed this screen by the time this method got called
+			if(this.minecraft.screen != this) return;
+
+			//invoke the corresponding callback method
+			this.target.openCallback();
+			//tell the game's input manager to start handling text input for this screen
+			Minecraft.getInstance().textInputManager().startTextInput();
 		});
 	}
 	// --------------------------------------------------
 	protected final @Override void init() {
 		this.minecraft.schedule(() -> {
-			//if(this.minecraft.gui.screen() != this) return; -- line dropped; breaks hud-screens
+			//if(this.minecraft.screen != this) return; -- line dropped; breaks hud-screens
 			//begin measuring initialization time
 			final var ns = nanoTime();
 			//trigger (re/)initialization by updating the bounds
@@ -113,12 +148,15 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	// --------------------------------------------------
 	public final @Override void removed() {
+		clearImePreedit();
 		this.minecraft.schedule(() -> {
 			//do nothing in case something reopened this screen by the time this method got called
 			if(this.minecraft.screen == this) return;
 
 			//invoke the corresponding callback method
 			this.target.closeCallback();
+			//tell the game's input manager to stop handling text input for this screen
+			Minecraft.getInstance().textInputManager().stopTextInput();
 
 			//FIXME - Hacky workaround for allowing "last/previous screens" to be rendered in the background.
 			//        Problem is that this workaround enables a route thru which #clear() is never called.
@@ -150,16 +188,67 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	public final @Override boolean charTyped(@NotNull CharacterEvent e) {
 		if(super.charTyped(e)) return true;
-		else return sendInput(TInputContext.ofCharType((char) e.codepoint(), 0));
+		else return sendInput(TInputContext.ofCharType(e.codepoint(), 0));
+	}
+	// --------------------------------------------------
+	public final @Override boolean preeditUpdated(@Nullable PreeditEvent event)
+	{
+		//the element that started the preedit owns its cleanup, even if focus moved
+		if(event == null)
+			return clearImePreedit() || super.preeditUpdated(null);
+		//a previous screen may still be visible behind a dialog, but doesn't own the IME
+		else if(this.minecraft.screen != this)
+			return false;
+
+		//keep all updates for this composition with the same element
+		final @Nullable var owner = this.imePreeditOwner; //avoid race-conditions
+		if(owner != null) {
+			owner.imePreeditCallback(event);
+			return true;
+		}
+
+		//a parent can handle composition on behalf of a focused child
+		final @Nullable var focused = this.target.focused.get();
+		final           var start   = (focused != null) ? focused : this.target;
+		for(var el = start; el != null; el = el.getParent())
+		{
+			//continue if the element does not handle the preedit
+			if(!el.imePreeditCallback(event)) continue;
+
+			//the callback may have moved focus or closed the screen before an owner was set
+			if(this.target.focused.get() == focused && this.minecraft.screen == this)
+				this.imePreeditOwner = el;
+			else el.imePreeditCallback(null); //clear the preedit we just sent
+			return true;
+		}
+
+		//return super as fallback
+		return super.preeditUpdated(event);
+	}
+
+	/**
+	 * Clears the {@link #imePreeditOwner} value and invokes the element's
+	 * callback method if an owner was present.
+	 */
+	private final boolean clearImePreedit()
+	{
+		//obtain last owner
+		final @Nullable var lastOwner = this.imePreeditOwner;
+		if(lastOwner == null) return false;
+
+		//invoke callback method and return
+		this.imePreeditOwner = null;
+		lastOwner.imePreeditCallback(null);
+		return true;
 	}
 	// --------------------------------------------------
 	public final @Override boolean mouseClicked(@NotNull MouseButtonEvent e, boolean doubled) {
 		if(super.mouseClicked(e, doubled)) return true;
-		else return sendInput(TInputContext.ofMousePress(e.x(), e.y(), e.button()));
+		else return sendInput(TInputContext.ofMousePress(e.x(), e.y(), e.button(), e.modifiers()));
 	}
 	public final @Override boolean mouseReleased(@NotNull MouseButtonEvent e) {
 		if(super.mouseReleased(e)) return true;
-		else return sendInput(TInputContext.ofMouseRelease(e.x(), e.y(), e.button()));
+		else return sendInput(TInputContext.ofMouseRelease(e.x(), e.y(), e.button(), e.modifiers()));
 	}
 	public final @Override void mouseMoved(double mouseX, double mouseY) {
 		super.mouseMoved(mouseX, mouseY);
@@ -183,6 +272,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	//FIXME - Extremely high priority. I urgently need a "set in stone" input handling contract.
 	//        I keep finding myself needing to tweak input handling. I need standardization.
 	@ApiStatus.Internal
+	@SuppressWarnings("DataFlowIssue")
 	final boolean sendInput(TInputContext context)
 	{
 		//calculate hovered element for mouse-related inputs
@@ -276,7 +366,6 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		if(context.getInputType() == TInputContext.InputType.KEY_PRESS)
 		{
 			//handle tab-navigation
-			//noinspection DataFlowIssue
 			if(context.getKeyCode() == GLFW_KEY_TAB)
 			{
 				//prepare for navigation
@@ -311,7 +400,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		//additional mouse-press logic
 		else if(context.getInputType() == TInputContext.InputType.MOUSE_PRESS) {
 			//noinspection DataFlowIssue - handle right-clicking for opening context-menus
-			if(context.getMouseButton() == 1) {
+			if(context.getMouseButton() == GLFW_MOUSE_BUTTON_RIGHT) {
 				//attempt to show the context menu of the hovered element
 				final @Nullable var hovered = this.target.hovered.get();
 				if(hovered != null && hovered.showContextMenu() != null)

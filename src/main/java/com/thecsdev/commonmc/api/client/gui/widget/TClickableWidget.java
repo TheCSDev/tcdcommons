@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import static com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER;
 import static com.mojang.blaze3d.platform.InputConstants.KEY_RETURN;
 import static com.thecsdev.commonmc.api.client.gui.util.TGuiUtils.playGuiButtonClickSound;
+import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
 
 /**
  * A {@link TElement} that can be clicked via mouse or keyboard inputs.
@@ -102,10 +103,10 @@ public @Virtual class TClickableWidget extends TElement
 		{
 			//mouse-based inputs
 			case MOUSE_PRESS:
-				if(context.getMouseButton() != 0) break; //only accept LMB
+				if(context.getMouseButton() != GLFW_MOUSE_BUTTON_LEFT) break; //only accept LMB
 				return true;
 			case MOUSE_RELEASE:
-				if(context.getMouseButton() != 0) break; //only accept LMB
+				if(context.getMouseButton() != GLFW_MOUSE_BUTTON_LEFT) break; //only accept LMB
 				if(isHovered()) click(); //just like in standardized GUI frameworks
 				return true;
 
