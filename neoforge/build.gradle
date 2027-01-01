@@ -34,7 +34,7 @@ dependencies
 
 shadowJar
 {
-	configurations = [project.configurations.shadowBundle]
+	configurations.set([project.configurations.shadowBundle])
 	archiveClassifier = 'dev-shadow'
 }
 
