@@ -43,7 +43,7 @@ public abstract class MixinGui
 		if(TClientRegistries.HUD_SCREEN.size() > 0)
 		{
 			//prepare variables for rendering
-			final var currentScreen = minecraft.gui.screen();
+			final var currentScreen = minecraft.screen;
 			final var clientWindow  = minecraft.getWindow();
 			final var mouse         = minecraft.mouseHandler;
 			final int windowW       = clientWindow.getGuiScaledWidth();

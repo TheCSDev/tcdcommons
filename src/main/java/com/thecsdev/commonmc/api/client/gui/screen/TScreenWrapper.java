@@ -83,7 +83,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 
 		//cancel composition on focus changes
 		target.focused.addChangeListener((_, _, _) -> {
-			if(this.minecraft.gui.screen() == this)
+			if(this.minecraft.screen == this)
 				glfwResetPreeditText(this.minecraft.getWindow().handle());
 			clearImePreedit();
 		});
@@ -122,7 +122,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	public final @Override void added() {
 		this.minecraft.schedule(() -> {
 			//do nothing in case something closed this screen by the time this method got called
-			if(this.minecraft.gui.screen() != this) return;
+			if(this.minecraft.screen != this) return;
 
 			//invoke the corresponding callback method
 			this.target.openCallback();
@@ -133,7 +133,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	// --------------------------------------------------
 	protected final @Override void init() {
 		this.minecraft.schedule(() -> {
-			//if(this.minecraft.gui.screen() != this) return; -- line dropped; breaks hud-screens
+			//if(this.minecraft.screen != this) return; -- line dropped; breaks hud-screens
 			//begin measuring initialization time
 			final var ns = nanoTime();
 			//trigger (re/)initialization by updating the bounds
@@ -151,7 +151,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		clearImePreedit();
 		this.minecraft.schedule(() -> {
 			//do nothing in case something reopened this screen by the time this method got called
-			if(this.minecraft.gui.screen() == this) return;
+			if(this.minecraft.screen == this) return;
 
 			//invoke the corresponding callback method
 			this.target.closeCallback();
@@ -197,7 +197,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		if(event == null)
 			return clearImePreedit() || super.preeditUpdated(null);
 		//a previous screen may still be visible behind a dialog, but doesn't own the IME
-		else if(this.minecraft.gui.screen() != this)
+		else if(this.minecraft.screen != this)
 			return false;
 
 		//keep all updates for this composition with the same element
@@ -216,7 +216,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 			if(!el.imePreeditCallback(event)) continue;
 
 			//the callback may have moved focus or closed the screen before an owner was set
-			if(this.target.focused.get() == focused && this.minecraft.gui.screen() == this)
+			if(this.target.focused.get() == focused && this.minecraft.screen == this)
 				this.imePreeditOwner = el;
 			else el.imePreeditCallback(null); //clear the preedit we just sent
 			return true;

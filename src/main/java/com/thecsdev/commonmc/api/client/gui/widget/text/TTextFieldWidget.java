@@ -205,7 +205,7 @@ public final class TTextFieldWidget extends TElement
 		//position the IME preview at the typing caret
 		final var screen = screenProperty().get();
 		final var client = Minecraft.getInstance();
-		if(screen == null || !screen.isOpen() || client.gui.overlay() != null || !isFocused())
+		if(screen == null || !screen.isOpen() || client.getOverlay() != null || !isFocused())
 			return; //do nothing in this case
 		final int cursorX = Math.round(x + caretX * scale);
 		final int cursorY = Math.round(y);

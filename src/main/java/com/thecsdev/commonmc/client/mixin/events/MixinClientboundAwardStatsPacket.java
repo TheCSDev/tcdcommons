@@ -22,10 +22,10 @@ public abstract class MixinClientboundAwardStatsPacket
 		client.execute(() ->
 		{
 			//invoke callback method for screens
-			if(client.gui.screen() instanceof IStatsListener isl)
+			if(client.screen instanceof IStatsListener isl)
 				isl.statsReceivedCallback();
 			//or invoke callback method for t-screens
-			else if(client.gui.screen() instanceof TScreenWrapper<?> tsw &&
+			else if(client.screen instanceof TScreenWrapper<?> tsw &&
 					tsw.getTargetTScreen() instanceof IStatsListener isl)
 				isl.statsReceivedCallback();
 		});
