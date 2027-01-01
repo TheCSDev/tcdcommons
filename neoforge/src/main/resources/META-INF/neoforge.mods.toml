@@ -26,4 +26,4 @@ ordering     = "NONE"
 side         = "BOTH"
 
 # Mixin declarations are dynamically inserted below:
-${properties["mixins"]}
+${properties["neoforge.mixins"]}
