@@ -1,6 +1,6 @@
 package com.thecsdev.commonmc.client.mixin.events;
 
-import com.llamalad7.mixinextras.sugar.Local;
+import com.thecsdev.commonmc.api.client.gui.screen.TScreenWrapper;
 import com.thecsdev.commonmc.api.client.registry.TClientRegistries;
 import com.thecsdev.commonmc.client.mixin.hooks.AccessorScreen;
 import net.minecraft.CrashReport;
@@ -25,19 +25,16 @@ public abstract class MixinGui
 	// ==================================================
 	private @Final @Shadow Minecraft minecraft;
 	// ==================================================
-	@Inject(
-			method = "extractRenderState",
-			at = @At(
-					value = "INVOKE",
-					target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
-					shift = At.Shift.AFTER)
-	)
-	private void onPostRender(
-			DeltaTracker deltaTracker,
-			boolean shouldRenderLevel,
-			boolean resourcesLoaded,
-			CallbackInfo ci,
-			@Local(name = "graphics") GuiGraphicsExtractor graphics)
+	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0)
+	private void onPreRender(GuiGraphicsExtractor pencil, DeltaTracker tickCounter, CallbackInfo ci)
+	{
+		//cancel HUD rendering if a currently opened t-screen does not allow this
+		if(this.minecraft.screen instanceof TScreenWrapper<?> tsw && !tsw.isAllowingInGameHud())
+			ci.cancel();
+	}
+	// --------------------------------------------------
+	@Inject(method = "extractRenderState", at = @At("RETURN"))
+	private void onPostRender(GuiGraphicsExtractor pencil, DeltaTracker tickCounter, CallbackInfo ci)
 	{
 		//render in-game-hud screens
 		if(TClientRegistries.HUD_SCREEN.size() > 0)
@@ -61,7 +58,7 @@ public abstract class MixinGui
 					if(hudScreen.width != windowW || hudScreen.height != windowH)
 						hudScreen.init(windowW, windowH);
 					//render the screen onto the in-game-hud
-					hudScreen.extractRenderState(graphics, mouseX, mouseY, deltaTracker.getGameTimeDeltaPartialTick(false));
+					hudScreen.extractRenderState(pencil, mouseX, mouseY, tickCounter.getGameTimeDeltaPartialTick(false));
 					//note: ticking screens is not done here, to avoid weird visual bugs
 				} catch(Exception exc) {
 					//hold modded screens accountable for any exceptions they throw
