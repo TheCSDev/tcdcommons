@@ -8,7 +8,7 @@ import net.minecraft.ReportedException;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,16 +25,16 @@ public abstract class MixinGui
 	// ==================================================
 	private @Final @Shadow Minecraft minecraft;
 	// ==================================================
-	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0)
-	private void onPreRender(GuiGraphicsExtractor pencil, DeltaTracker tickCounter, CallbackInfo ci)
+	@Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
+	private void onPreRender(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci)
 	{
 		//cancel HUD rendering if a currently opened t-screen does not allow this
 		if(this.minecraft.screen instanceof TScreenWrapper<?> tsw && !tsw.isAllowingInGameHud())
 			ci.cancel();
 	}
 	// --------------------------------------------------
-	@Inject(method = "extractRenderState", at = @At("RETURN"))
-	private void onPostRender(GuiGraphicsExtractor pencil, DeltaTracker tickCounter, CallbackInfo ci)
+	@Inject(method = "render", at = @At("RETURN"))
+	private void onPostRender(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci)
 	{
 		//render in-game-hud screens
 		if(TClientRegistries.HUD_SCREEN.size() > 0)
@@ -58,7 +58,7 @@ public abstract class MixinGui
 					if(hudScreen.width != windowW || hudScreen.height != windowH)
 						hudScreen.init(windowW, windowH);
 					//render the screen onto the in-game-hud
-					hudScreen.extractRenderState(pencil, mouseX, mouseY, tickCounter.getGameTimeDeltaPartialTick(false));
+					hudScreen.render(guiGraphics, mouseX, mouseY, deltaTracker.getGameTimeDeltaPartialTick(false));
 					//note: ticking screens is not done here, to avoid weird visual bugs
 				} catch(Exception exc) {
 					//hold modded screens accountable for any exceptions they throw
