@@ -43,7 +43,7 @@ public interface ClientEvent
 	/**
 	 * <b>Trigger:</b> Whenever a {@link Screen} is initialized.<br>
 	 * <b>Thread:</b> Unknown
-	 * @see Screen#init(int, int)
+	 * @see Screen#init(Minecraft, int, int)
 	 */
 	Event<ScreenInit> SCREEN_INIT = Events.createLoop();
 	// ==================================================
