@@ -51,8 +51,8 @@ public @Virtual class TEntityElement extends TElement
 		focusableProperty().set(false, TEntityElement.class);
 		hoverableProperty().set(false, TEntityElement.class);
 		//automatic display data refreshing when relevant properties update
-		boundsProperty().addChangeListener((_, o, n) -> { if(!o.hasSameSize(n)) refresh(); });
-		this.entityType.addChangeListener((_, _, _) -> refresh());
+		boundsProperty().addChangeListener((p, o, n) -> { if(!o.hasSameSize(n)) refresh(); });
+		this.entityType.addChangeListener((p, o, n) -> refresh());
 		//the initial display data refresh
 		refresh();
 	}
@@ -164,9 +164,9 @@ public @Virtual class TEntityElement extends TElement
 		private EntityProvider() {}
 		static {
 			//clear cache when world-related events happen
-			ClientEvent.PLAYER_JOIN.addListener(_ -> CACHE.clear());
-			ClientEvent.PLAYER_QUIT.addListener(_ -> CACHE.clear());
-			ClientEvent.LEVEL_INIT.addListener(_ -> CACHE.clear());
+			ClientEvent.PLAYER_JOIN.addListener(__ -> CACHE.clear());
+			ClientEvent.PLAYER_QUIT.addListener(__ -> CACHE.clear());
+			ClientEvent.LEVEL_INIT.addListener(__ -> CACHE.clear());
 		}
 		// ==================================================
 		/**

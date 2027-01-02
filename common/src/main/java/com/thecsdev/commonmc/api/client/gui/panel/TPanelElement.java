@@ -39,7 +39,7 @@ public @Virtual class TPanelElement extends TElement
 
 		//clamp01 the scroll amount
 		this.scrollAmount.addFilter(Point2d::clamp01, TPanelElement.class);
-		this.scrollAmount.addChangeListener((_, _, _) -> {
+		this.scrollAmount.addChangeListener((p, o, n) -> {
 			final var ccb = getContentBounds();
 			final var ncb = computeContentBoundsFromScrollAmount();
 			moveChildren(ncb.x - ccb.x, ncb.y - ccb.y);

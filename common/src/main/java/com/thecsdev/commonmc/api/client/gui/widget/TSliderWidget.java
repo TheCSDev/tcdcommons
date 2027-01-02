@@ -41,7 +41,7 @@ public @Virtual class TSliderWidget extends TButtonWidget
 	{
 		//original click sound mechanism doesn't work properly here
 		super.eClicked.removeListener(ONCLICK_SOUND); //so we remove it
-		pressedProperty().addChangeListener((_, _, n) -> {
+		pressedProperty().addChangeListener((p, o, n) -> {
 			if(!n) playGuiButtonClickSound(); //this one works better here
 		});
 
@@ -49,7 +49,7 @@ public @Virtual class TSliderWidget extends TButtonWidget
 		this.value.addFilter(Point2d::clamp01, TSliderWidget.class);
 		//updates to the value need to be reflected on the knob bounds
 		//(set value to handle to avoid stack overflow from cyclic dependency)
-		this.value.addChangeListener((_, _, _) -> this.knobBounds.getHandle().set(computeKnobFromValue()));
+		this.value.addChangeListener((p, o, n) -> this.knobBounds.getHandle().set(computeKnobFromValue()));
 
 		//control the knob's bounds, such that it never leaves this slider
 		this.knobBounds.addFilter(hbb -> {
@@ -59,7 +59,7 @@ public @Virtual class TSliderWidget extends TButtonWidget
 			return new Bounds2i(clamp(hbb.x, sbb.x, sbb.endX - kbbW), clamp(hbb.y, sbb.y, sbb.endY - kbbH), kbbW, kbbH);
 		}, TSliderWidget.class);
 		//when the knob bounds update during click and drag, update the value of the slider
-		this.knobBounds.addChangeListener((_, o, n) -> {
+		this.knobBounds.addChangeListener((p, o, n) -> {
 			//do not handle if not pressed or if resized
 			if(!pressedProperty().getZ() || !o.hasSameSize(n)) return;
 			//else set value
@@ -67,7 +67,7 @@ public @Virtual class TSliderWidget extends TButtonWidget
 		});
 
 		//size changes also update the knob bounds size
-		final IChangeListener<?> cl_rkbq = (_, _, _) -> refreshKnobQuietly();
+		final IChangeListener<?> cl_rkbq = (p, o, n) -> refreshKnobQuietly();
 		boundsProperty().addChangeListener((IChangeListener<Bounds2i>) cl_rkbq);
 		this.knobSize   .addChangeListener((IChangeListener<UDim2>)    cl_rkbq);
 		refreshKnobQuietly();

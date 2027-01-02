@@ -71,7 +71,7 @@ public final @ApiStatus.Internal class TTestScreen extends TScreenPlus implement
 		final var btn1 = new TButtonWidget();
 		btn1.getLabel().setText(Component.literal("Test file chooser"));
 		btn1.setBounds(10, 10, 150, 20);
-		btn1.eClicked.addListener(_ -> {
+		btn1.eClicked.addListener(__ -> {
 			final var screen = new TFileChooserScreen.Builder(TFileChooserScreen.Mode.CREATE_FILE)
 					.setLastScreen(getAsScreen())
 					.addPathFilter(TFileChooserScreen.PathFilter.ALL)
@@ -107,7 +107,7 @@ public final @ApiStatus.Internal class TTestScreen extends TScreenPlus implement
 
 		final var btn_tog2 = new TToggleButtonWidget();
 		btn_tog2.setBounds(120, 70, 100, 20);
-		btn_tog2.toggledProperty().addChangeListener((_, _, n) ->
+		btn_tog2.toggledProperty().addChangeListener((p, o, n) ->
 				btn_tog1.toggledProperty().set(n, TTestScreen.class));
 		panel.add(btn_tog2);
 

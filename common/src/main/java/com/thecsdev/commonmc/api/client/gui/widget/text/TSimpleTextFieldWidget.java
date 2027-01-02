@@ -59,17 +59,17 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 		this.lbl_placeholder.textColorProperty().set(0x55FFFFFF, TSimpleTextFieldWidget.class);
 
 		//change listeners
-		boundsProperty().addChangeListener((_, _, _) -> refreshAlignment());
-		this.font.addChangeListener((_, _, n) -> {
+		boundsProperty().addChangeListener((p, o, n) -> refreshAlignment());
+		this.font.addChangeListener((p, o, n) -> {
 			this.lbl_placeholder.fontProperty().set(n, TSimpleTextFieldWidget.class);
 			this.lbl_text.fontProperty().set(n, TSimpleTextFieldWidget.class);
 			refreshAlignment();
 		});
-		this.placeholder.addChangeListener((_, _, n) -> {
+		this.placeholder.addChangeListener((p, o, n) -> {
 			this.lbl_placeholder.setText(n);
 			refreshAlignment();
 		});
-		this.text.addChangeListener((_, _, n) -> {
+		this.text.addChangeListener((p, o, n) -> {
 			this.lbl_text.setText(Component.literal(n));
 			this.lbl_placeholder.visibleProperty().set(n.isEmpty(), TSimpleTextFieldWidget.class);
 			refreshAlignment();

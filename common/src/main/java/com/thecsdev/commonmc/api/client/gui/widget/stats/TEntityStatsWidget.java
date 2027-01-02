@@ -45,7 +45,7 @@ public final class TEntityStatsWidget extends TStatsWidget
 	public TEntityStatsWidget(@Nullable EntityStats stats)
 	{
 		//initialize properties
-		this.stats.addChangeListener((_, _, _) -> refresh());
+		this.stats.addChangeListener((p, o, n) -> refresh());
 		this.stats.getHandle().set(stats);
 		//initialize elements
 		this.el_entity.entityScaleProperty().set(0.7d, TEntityStatsWidget.class);

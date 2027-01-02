@@ -480,21 +480,21 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 			btn_back.setBounds(0, 0, 20, 15);
 			btn_back.getLabel().setText(Component.literal("<"));
 			btn_back.getLabel().textScaleProperty().set(0.8, NavigationPanel.class);
-			btn_back.eClicked.addListener(_ -> this.controller.navigateBack());
+			btn_back.eClicked.addListener(__ -> this.controller.navigateBack());
 			addRel(btn_back);
 
 			final var btn_fwd = new TButtonWidget.Paintable(0x66888888, 0, 0xFFFFFFFF);
 			btn_fwd.setBounds(20, 0, 20, 15);
 			btn_fwd.getLabel().setText(Component.literal(">"));
 			btn_fwd.getLabel().textScaleProperty().set(0.8, NavigationPanel.class);
-			btn_fwd.eClicked.addListener(_ -> this.controller.navigateForward());
+			btn_fwd.eClicked.addListener(__ -> this.controller.navigateForward());
 			addRel(btn_fwd);
 
 			final var btn_refresh = new TButtonWidget.Paintable(0x66888888, 0, 0xFFFFFFFF);
 			btn_refresh.setBounds(40, 0, 20, 15);
 			btn_refresh.getLabel().setText(Component.literal("o"));
 			btn_refresh.getLabel().textScaleProperty().set(0.85, NavigationPanel.class);
-			btn_refresh.eClicked.addListener(_ -> TFileChooserScreen.this.refresh());
+			btn_refresh.eClicked.addListener(__ -> TFileChooserScreen.this.refresh());
 			addRel(btn_refresh);
 
 			//the label that shows the current directory path
@@ -793,12 +793,12 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 			this.btn_cancel.getLabel().textAlignmentProperty().set(CompassDirection.CENTER, ActionPanel.class);
 			this.btn_cancel.getLabel().textScaleProperty().set(0.8, ActionPanel.class);
 			this.btn_accept.getLabel().setText(Component.literal("✓"));
-			this.btn_cancel.tooltipProperty().set(_ -> TTooltip.of(Component.translatable("gui.cancel")), ActionPanel.class);
+			this.btn_cancel.tooltipProperty().set(__ -> TTooltip.of(Component.translatable("gui.cancel")), ActionPanel.class);
 
 			this.btn_accept.getLabel().textAlignmentProperty().set(CompassDirection.CENTER, ActionPanel.class);
 			this.btn_accept.getLabel().textScaleProperty().set(0.8, ActionPanel.class);
 			this.btn_accept.visibleProperty().set(this.controller.getMode() != Mode.EXPLORE, ActionPanel.class);
-			this.btn_accept.tooltipProperty().set(_ -> TTooltip.of(Component.translatable("gui.done")), ActionPanel.class);
+			this.btn_accept.tooltipProperty().set(__ -> TTooltip.of(Component.translatable("gui.done")), ActionPanel.class);
 
 			//barebones minimal filename input filtering
 			this.in_filename.textProperty().addFilter(n -> //note: #trim()-ing is done in btn_accept
@@ -808,15 +808,15 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 
 			//initialize file filter dropdown entries, and its value change listener
 			this.dd_filefilter.getEntries().addAll(this.controller.getFilters());
-			this.dd_filefilter.selectedEntryProperty().addChangeListener((_, _, n) ->
+			this.dd_filefilter.selectedEntryProperty().addChangeListener((p, o, n) ->
 					this.controller.setPathFilter(n));
 
 			//the cancel button closes the dialog with CANCEL result
-			this.btn_cancel.eClicked.addListener(_ -> TFileChooserScreen.this.close());
+			this.btn_cancel.eClicked.addListener(__ -> TFileChooserScreen.this.close());
 
 			//the accept button closes the dialog with ACCEPT result.
 			//behavior varies based on the dialog's Mode
-			this.btn_accept.eClicked.addListener(_ -> submitForm());
+			this.btn_accept.eClicked.addListener(__ -> submitForm());
 		}
 		// ==================================================
 		protected final @Override void initCallback()
@@ -946,7 +946,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 					if(fee.attributes.isRegularFile()) {
 						builder.addButton(
 								air().append(" ").append(TLanguage.gui_fileChooser_ctxmenu_select()),
-								_ -> fee.doubleClickCallback());
+								__ -> fee.doubleClickCallback());
 						builder.addSeparator();
 					}
 					break;
@@ -956,13 +956,13 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 			//file "Open"/"Open with"
 			builder.addButton(
 					air().append(" ").append(TLanguage.gui_fileChooser_ctxmenu_open()),
-					_ -> fee.openInAppCallback());
+					__ -> fee.openInAppCallback());
 			builder.addContextMenu(
 					gui(TSprites.gui_icon_fsFolder()).append(" ").append(TLanguage.gui_fileChooser_ctxmenu_openWith()),
-					_ -> new TContextMenu.Builder(client)
+					__ -> new TContextMenu.Builder(client)
 							.addButton(
 									gui(TSprites.gui_icon_fsFile()).append(" ").append(TLanguage.gui_fileChooser_ctxmenu_openWith_assocApp()),
-									_ -> Util.getPlatform().openUri(fee.path.toUri()))
+									___ -> Util.getPlatform().openUri(fee.path.toUri()))
 							.build());
 
 			//build and return

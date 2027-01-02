@@ -42,8 +42,8 @@ public @Virtual class TBlockStateElement extends TElement
 		this.blockState.set(blockState, TBlockStateElement.class);
 		refresh();
 		//change-listeners for refreshing internal field values
-		this.blockState.addChangeListener((_, _, _) -> refresh());
-		this.renderItem.addChangeListener((_, _, _) -> refresh());
+		this.blockState.addChangeListener((p, o, n) -> refresh());
+		this.renderItem.addChangeListener((p, o, n) -> refresh());
 	}
 	// --------------------------------------------------
 	/**

@@ -66,7 +66,7 @@ public final class TTextFieldWidget extends TElement
 		focusableProperty().set(true, TTextFieldWidget.class);
 
 		//configure properties
-		this.text.addChangeListener((_, _, n) -> {
+		this.text.addChangeListener((p, o, n) -> {
 			this.wordDragOrigin = null;
 			moveCaret(n, this.caret);
 		});

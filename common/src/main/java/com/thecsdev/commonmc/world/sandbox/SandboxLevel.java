@@ -97,7 +97,7 @@ public @Virtual class SandboxLevel extends Level
 		public void onTrackingEnd(Entity object) {}
 		public void onSectionChange(Entity object) {}
 	});
-	protected @NotNull ClockManager                          clockManager    = _ -> 0;
+	protected @NotNull ClockManager                          clockManager    = __ -> 0;
 	protected @NotNull List<EnderDragonPart>                 dragonParts     = new ArrayList<>();
 	protected @NotNull TickRateManager                       tickRateManager = new TickRateManager();
 	protected @NotNull Scoreboard                            scoreboard      = new Scoreboard();

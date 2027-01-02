@@ -82,7 +82,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		}
 
 		//cancel composition on focus changes
-		target.focused.addChangeListener((_, _, _) -> {
+		target.focused.addChangeListener((p, o, n) -> {
 			if(this.minecraft.screen == this)
 				glfwResetPreeditText(this.minecraft.getWindow().handle());
 			clearImePreedit();

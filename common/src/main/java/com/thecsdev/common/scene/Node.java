@@ -35,13 +35,13 @@ public abstract class Node<N extends Node<N>> implements INode<N>
 	public Node()
 	{
 		//behavior of the 'root' and 'parent' properties
-		this.root.addChangeListener((_, _, n) -> {
+		this.root.addChangeListener((p, o, n) -> {
 			for(final var child : this) setRootValue(child, n); //root value propagates
 		});
 		this.root.setReadOnly(true, Node.class);
 		this.root.setOwner(NodePropertyAccessor.class, Node.class); //subclasses cannot be owners
 
-		this.parent.setInterceptor((_, o, n) -> {
+		this.parent.setInterceptor((p, o, n) -> {
 			if(n != null)      n.add(getSelf());    //setting parent to non-null
 			else if(o != null) o.remove(getSelf()); //setting parent to null
 		}, Node.class);

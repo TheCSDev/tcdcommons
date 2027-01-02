@@ -63,10 +63,10 @@ public @Virtual class TContextMenu extends TElement
 		focusableProperty().set(true, TContextMenu.class);
 		//in order to have child context menus be visible, we need not clip descendants
 		clipsDescendantsProperty().set(false, TContextMenu.class);
-		clipsDescendantsProperty().addFilter(_ -> false, TContextMenu.class);
+		clipsDescendantsProperty().addFilter(__ -> false, TContextMenu.class);
 
 		//handle being assigned to a new screen
-		screenProperty().addChangeListener((_, _, n) -> {
+		screenProperty().addChangeListener((p, o, n) -> {
 			//ignore removals from screens (aka screen becoming null)
 			if(n == null) return;
 			//remove other dropdown elements "branches". there cannot be more than one
@@ -82,7 +82,7 @@ public @Virtual class TContextMenu extends TElement
 		});
 
 		//ensure the parent is always a screen or another context menu
-		parentProperty().addChangeListener((_, _, n) -> {
+		parentProperty().addChangeListener((p, o, n) -> {
 			if(n == null) return;
 			if(!(n instanceof TScreen) && !(n instanceof TContextMenu)) {
 				n.remove(this); //restore to stable state - caution: re-invokes this change listener
@@ -93,13 +93,13 @@ public @Virtual class TContextMenu extends TElement
 		//tracking the root context menu element (this has to be placed last)
 		this.rootContextMenu.setReadOnly(true, TContextMenu.class);
 		this.rootContextMenu.setOwner(PropertyAccessor.class, TContextMenu.class);
-		this.rootContextMenu.addChangeListener((_, _, n) -> {
+		this.rootContextMenu.addChangeListener((p, o, n) -> {
 			//propagate the new root context menu to all child context menus
 			for(final var child : this)
 				if(child instanceof TContextMenu childMenu)
 					setRootCtxMenuValue(childMenu, n);
 		});
-		parentProperty().addChangeListener((_, _, _) -> {
+		parentProperty().addChangeListener((p, o, n) -> {
 			//find the root context menu and set it
 			@NotNull  TContextMenu root = this;
 			@Nullable TElement     next = this;
@@ -299,7 +299,7 @@ public @Virtual class TContextMenu extends TElement
 			btn.setBounds(0, 0, this.client.font.width(text) + (TButtonWidget.LBL_PAD_X * 2), 15);
 			btn.eClicked.addListener(onClick); //on-click goes first, as is may rely on btn#getClient()
 			btn.eClicked.addListener(          //then remove, which also clears the screen/client property value
-					_ -> btn.getParentMenu().rootContextMenuProperty().get().remove());
+					__ -> btn.getParentMenu().rootContextMenuProperty().get().remove());
 			this.entries.add(btn);
 			return this;
 		}
@@ -319,7 +319,7 @@ public @Virtual class TContextMenu extends TElement
 			btn.getLabel().setText(text);
 			btn.getLabel().textAlignmentProperty().set(CompassDirection.WEST, Builder.class);
 			btn.setBounds(0, 0, this.client.font.width(text) + (TButtonWidget.LBL_PAD_X * 2), 15);
-			btn.eClicked.addListener(_ -> {
+			btn.eClicked.addListener(__ -> {
 				//add the context menu
 				final var menu = Objects.requireNonNull(menuBuilder.apply(btn), "Context menu Supplier returned 'null'");
 				btn.getParentMenu().add(menu);
