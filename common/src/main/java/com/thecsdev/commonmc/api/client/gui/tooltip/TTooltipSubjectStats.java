@@ -94,7 +94,7 @@ final @ApiStatus.Internal class TTooltipSubjectStats extends TTooltipLabel
 						final var key  = String.format("lore.%s.%s", sid.getNamespace(), sid.getPath());
 						return Optional.ofNullable(lang.has(key) ? translatable(key) : null);
 					})
-					.or(() -> item.getDefaultInstance().tags()
+					.or(() -> item.getDefaultInstance().getTags()
 							.map(TagKey::location)
 							.map(id -> String.format("tag.%s.%s.description", id.getNamespace(), id.getPath()))
 							.map(key -> lang.has(key) ? translatable(key) : null)
@@ -110,7 +110,7 @@ final @ApiStatus.Internal class TTooltipSubjectStats extends TTooltipLabel
 						final var key  = String.format("lore.%s.%s", sid.getNamespace(), sid.getPath());
 						return Optional.ofNullable(lang.has(key) ? translatable(key) : null);
 					})
-					.or(() -> block.defaultBlockState().tags()
+					.or(() -> block.builtInRegistryHolder().tags()
 							.map(TagKey::location)
 							.map(id -> String.format("tag.%s.%s.description", id.getNamespace(), id.getPath()))
 							.map(key -> lang.has(key) ? translatable(key) : null)
