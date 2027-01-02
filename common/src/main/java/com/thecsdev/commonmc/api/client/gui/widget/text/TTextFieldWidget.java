@@ -15,10 +15,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.components.IMEPreeditOverlay;
-import net.minecraft.client.gui.components.TextCursorUtils;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -56,7 +53,6 @@ public final class TTextFieldWidget extends TElement
 	private double scrollX;   //horizontal text offset in font units
 	private long   caretTime; //start time of the caret blink (ms)
 	// --------------------------------------------------
-	private @Nullable IMEPreeditOverlay  imePreeditOverlay = null;
 	private final     TMultiClickTracker clickTracker      = new TMultiClickTracker();
 	private @Nullable TextRange          wordDragOrigin    = null; //initial double-click selection
 	// ==================================================
@@ -172,7 +168,7 @@ public final class TTextFieldWidget extends TElement
 				try {
 					matrix.translate(placeholderX, y);
 					matrix.scale(scale, scale);
-					gfx.text(font, placeholder, 0, 0, 0x55FFFFFF, false);
+					gfx.drawString(font, placeholder, 0, 0, 0x55FFFFFF, false);
 				}
 				finally { matrix.popMatrix(); }
 			}
@@ -190,31 +186,17 @@ public final class TTextFieldWidget extends TElement
 					gfx.fill(Math.min(anchorX, caretX), -1, Math.max(anchorX, caretX), font.lineHeight, 0xFF345989);
 				}
 				//draw the text
-				gfx.text(font, line, 0, 0, 0xFFFFFFFF, false);
+				gfx.drawString(font, line, 0, 0, 0xFFFFFFFF, false);
 			}
 
 			//typing caret / text cursor
-			if(isFocused() && this.imePreeditOverlay == null && TextCursorUtils.isCursorVisible(Util.getMillis() - this.caretTime))
-				TextCursorUtils.extractInsertCursor(gfx, caretX, 0, 0xFFFFFFFF, font.lineHeight);
+			if(isFocused() && (Util.getMillis() - this.caretTime) / 300L % 2L == 0L)
+				gfx.fill(caretX, -1, caretX + 1, font.lineHeight, 0xFFFFFFFF);
 		}
 		finally {
 			matrix.popMatrix();
 			pencil.popScissors();
 		}
-
-		//position the IME preview at the typing caret
-		final var screen = screenProperty().get();
-		final var client = Minecraft.getInstance();
-		if(screen == null || !screen.isOpen() || client.getOverlay() != null || !isFocused())
-			return; //do nothing in this case
-		final int cursorX = Math.round(x + caretX * scale);
-		final int cursorY = Math.round(y);
-		if(this.imePreeditOverlay != null) {
-			this.imePreeditOverlay.updateInputPosition(cursorX, cursorY);
-			gfx.setPreeditOverlay(this.imePreeditOverlay);
-		}
-		else client.textInputManager().setTextInputArea(cursorX, cursorY,
-				cursorX + Math.max(1, Math.round(scale)), cursorY + Math.max(1, Math.round((font.lineHeight + 1) * scale)));
 	}
 	// --------------------------------------------------
 	@SuppressWarnings({"DataFlowIssue", "DuplicateExpressions"}) //intentional
@@ -401,20 +383,6 @@ public final class TTextFieldWidget extends TElement
 		this.wordDragOrigin = null;
 	}
 	protected final @Override void dragEndCallback() { this.wordDragOrigin = null; }
-	// --------------------------------------------------
-	public final @Override boolean imePreeditCallback(@Nullable PreeditEvent event)
-	{
-		//do nothing if not focusable or visible
-		if(event != null && (!isFocusable() || !isVisible())) return false;
-
-		//update IME preview, reset caret blink
-		final var font = this.font.get();
-		this.imePreeditOverlay = (event == null) ? null : new IMEPreeditOverlay(event, font, font.lineHeight + 1);
-		this.caretTime         = Util.getMillis();
-
-		//callback was handled; return true
-		return true;
-	}
 	// ==================================================
 	/**
 	 * Moves the caret and collapses the selection at the new position.
