@@ -22,7 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSources;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -53,13 +52,13 @@ public final class DynamicRegistryAccess implements RegistryAccess
 	// ==================================================
 	@SuppressWarnings("unchecked")
 	public final @NotNull <E> Optional<WritableRegistry<E>> lookupM(@NotNull ResourceKey<? extends Registry<? extends E>> resourceKey) {
-		if(!this.registries.containsKey(resourceKey.identifier()))
-			Registry.register(this.registries, resourceKey.identifier(), new MappedRegistry<>((ResourceKey<? extends Registry<E>>) resourceKey, Lifecycle.stable()));
-		return Optional.of((WritableRegistry<E>) this.registries.getValue(resourceKey.identifier()));
+		if(!this.registries.containsKey(resourceKey.location()))
+			Registry.register(this.registries, resourceKey.location(), new MappedRegistry<>((ResourceKey<? extends Registry<E>>) resourceKey, Lifecycle.stable()));
+		return Optional.of((WritableRegistry<E>) this.registries.getValue(resourceKey.location()));
 	}
 
 	@SuppressWarnings("unchecked")
-	public final @Override @NotNull <E> Optional<Registry<E>> lookup(@NonNull ResourceKey<? extends Registry<? extends E>> resourceKey) {
+	public final @Override @NotNull <E> Optional<Registry<E>> lookup(@NotNull ResourceKey<? extends Registry<? extends E>> resourceKey) {
 		return (Optional<Registry<E>>) (Object) lookupM(resourceKey);
 	}
 
@@ -105,11 +104,11 @@ public final class DynamicRegistryAccess implements RegistryAccess
 		}
 		// ==================================================
 		@SuppressWarnings("unchecked")
-		public @Override @NotNull <S> HolderGetter<S> lookup(@NonNull ResourceKey<? extends Registry<? extends S>> resourceKey) {
+		public @Override @NotNull <S> HolderGetter<S> lookup(@NotNull ResourceKey<? extends Registry<? extends S>> resourceKey) {
 			return (HolderGetter<S>) this.registry.createRegistrationLookup();
 		}
 		// --------------------------------------------------
-		public @Override @NotNull Holder.Reference<T> register(@NonNull ResourceKey<T> key, T value, @NonNull Lifecycle lifecycle) {
+		public @Override @NotNull Holder.Reference<T> register(@NotNull ResourceKey<T> key, T value, @NotNull Lifecycle lifecycle) {
 			Registry.register(this.registry, key, value);
 			return Holder.Reference.createStandAlone(this.registry, key);
 		}

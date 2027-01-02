@@ -8,7 +8,6 @@ import com.thecsdev.common.util.TUtils;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
 import java.net.URI;
@@ -375,7 +374,7 @@ public final @ApiStatus.Experimental class HttpProfileCache
 		 * The "Vary" header values associated with a {@link CacheBucket}.
 		 * The returned {@link Collection} is sorted and immutable.
 		 */
-		public final @NonNull List<String> getVary() { return this.vary; }
+		public final @NotNull List<String> getVary() { return this.vary; }
 		// --------------------------------------------------
 		/**
 		 * Sets the maximum age (in seconds) for this {@link CacheBucketMeta}. The value

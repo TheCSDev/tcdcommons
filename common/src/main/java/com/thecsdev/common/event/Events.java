@@ -2,8 +2,7 @@ package com.thecsdev.common.event;
 
 import com.google.common.reflect.AbstractInvocationHandler;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
@@ -65,7 +64,7 @@ public final class Events
 				new Class[] { listenerType },
 				new AbstractInvocationHandler() {
 					protected final @Override @Nullable Object handleInvocation(
-							@NonNull Object proxy, @NonNull Method method, Object @NonNull [] args)
+							@NotNull Object proxy, @NotNull Method method, Object @NotNull [] args)
 							throws Throwable
 					{
 						for(final var listener : listeners)

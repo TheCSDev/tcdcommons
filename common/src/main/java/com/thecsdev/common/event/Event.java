@@ -2,7 +2,6 @@ package com.thecsdev.common.event;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -75,12 +74,12 @@ public interface Event<L>
 			this.mkInvoker = requireNonNull(mkInvoker);
 		}
 		// ==================================================
-		public final @Override @NonNull L invoker() {
+		public final @Override @NotNull L invoker() {
 			if(this.invoker == null) refreshInvoker();
 			return requireNonNull(this.invoker, "Missing 'Event' invoker");
 		}
 		// --------------------------------------------------
-		public final @Override boolean addListener(@NonNull L listener) throws NullPointerException {
+		public final @Override boolean addListener(@NotNull L listener) throws NullPointerException {
 			//cannot add listener if already added
 			if(this.listeners.contains(requireNonNull(listener))) return false;
 			//clear the invoker and add the listener
@@ -89,7 +88,7 @@ public interface Event<L>
 			return result;
 		}
 
-		public final @Override boolean removeListener(@NonNull L listener) throws NullPointerException {
+		public final @Override boolean removeListener(@NotNull L listener) throws NullPointerException {
 			//cannot remove listener if not already added
 			if(!this.listeners.contains(requireNonNull(listener))) return false;
 			//clear the invoker and remove the listener
@@ -107,7 +106,7 @@ public interface Event<L>
 			this.invoker = null;
 		}
 		// --------------------------------------------------
-		public final @Override boolean containsListener(@NonNull L listener) throws NullPointerException {
+		public final @Override boolean containsListener(@NotNull L listener) throws NullPointerException {
 			return this.listeners.contains(requireNonNull(listener));
 		}
 		// ==================================================
