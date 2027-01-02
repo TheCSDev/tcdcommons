@@ -4,7 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.thecsdev.commonmc.resource.TSprites;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -23,7 +23,7 @@ import static net.minecraft.resources.Identifier.withDefaultNamespace;
 final class TGuiGraphicsDefault extends TGuiGraphics
 {
 	// ==================================================
-	public TGuiGraphicsDefault(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float deltaTicks) {
+	public TGuiGraphicsDefault(GuiGraphics drawContext, int mouseX, int mouseY, float deltaTicks) {
 		super(drawContext, mouseX, mouseY, deltaTicks);
 	}
 	// ==================================================

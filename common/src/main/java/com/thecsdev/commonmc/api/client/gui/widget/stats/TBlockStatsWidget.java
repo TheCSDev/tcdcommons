@@ -69,11 +69,9 @@ public final class TBlockStatsWidget extends TStatsWidget
 
 			//obtain the block model and texture
 			this.sprite = Minecraft.getInstance()
-					.getModelManager()
-					.getBlockStateModelSet()
-					.get(n.getSubject().defaultBlockState())
-					.particleMaterial()
-					.sprite();
+					.getBlockRenderer()
+					.getBlockModel(n.getSubject().defaultBlockState())
+					.particleIcon();
 
 			//noinspection ConstantValue - render sprite when no corresponding item exists
 			this.renderSprite = (this.sprite != null) &&      //if there's a sprite

@@ -179,7 +179,7 @@ public final class TLabelElement extends TElement
 					drawX = maxUnscaledWidth - lineWidth;
 
 				final int drawY = startY + offsetY;
-				pencil.getNative().text(font, line, drawX, drawY, color, dropShadow);
+				pencil.getNative().drawString(font, line, drawX, drawY, color, dropShadow);
 
 				offsetY += totalLineH;
 			}

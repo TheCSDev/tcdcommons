@@ -7,12 +7,11 @@ import com.thecsdev.common.util.annotations.Virtual;
 import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.screen.TScreen;
 import com.thecsdev.commonmc.api.client.gui.screen.TScreenWrapper;
-import com.thecsdev.commonmc.client.mixin.hooks.AccessorGuiGraphicsExtractor;
 import com.thecsdev.commonmc.resource.TSprites;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -33,9 +32,9 @@ import java.util.Objects;
 import static net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
 
 /**
- * An extension of the game's {@link GuiGraphicsExtractor}, featuring additional
+ * An extension of the game's {@link GuiGraphics}, featuring additional
  * rendering-related tools and utilities.<br>
- * Serves as an abstraction layer over the game's native {@link GuiGraphicsExtractor}.
+ * Serves as an abstraction layer over the game's native {@link GuiGraphics}.
  *
  * @apiNote Screen coordinates use in-game units and not native LWJGL/GLFW raw pixels.
  */
@@ -46,19 +45,19 @@ public abstract class TGuiGraphics
 	/**
 	 * Creates a {@link TGuiGraphics} instance that will be used for GUI
 	 * rendering and drawing.
-	 * @param drawContext The native {@link GuiGraphicsExtractor} object this {@link TGuiGraphics} is based on.
+	 * @param drawContext The native {@link GuiGraphics} object this {@link TGuiGraphics} is based on.
 	 * @param mouseX The mouse X position. In-game coordinates.
 	 * @param mouseY The mouse Y position. In-game coordinates.
 	 * @param deltaTicks The rendering delta-time in game ticks.
 	 */
 	@ApiStatus.Internal
-	public static final TGuiGraphics createInstance(@NotNull GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float deltaTicks) {
+	public static final TGuiGraphics createInstance(@NotNull GuiGraphics drawContext, int mouseX, int mouseY, float deltaTicks) {
 		return new TGuiGraphicsDefault(drawContext, mouseX, mouseY, deltaTicks);
 	}
 	// ==================================================
-	private final GuiGraphicsExtractor drawContext;
-	private final Minecraft            client;
-	private final Matrix3x2fStack      matrices;
+	private final GuiGraphics     drawContext;
+	private final Minecraft       client;
+	private final Matrix3x2fStack matrices;
 	// --------------------------------------------------
 	private final int   mouseX, mouseY;
 	private final float deltaTicks;
@@ -66,12 +65,11 @@ public abstract class TGuiGraphics
 	// --------------------------------------------------
 	private @Nullable TElement currentElement;
 	// ==================================================
-	protected TGuiGraphics(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float deltaTicks)
+	protected TGuiGraphics(GuiGraphics drawContext, int mouseX, int mouseY, float deltaTicks)
 	{
-		final var aDrawContext = (AccessorGuiGraphicsExtractor) Objects.requireNonNull(drawContext);
-		this.drawContext       = drawContext;
-		this.client            = aDrawContext.getClient();
-		this.matrices          = aDrawContext.getMatrices();
+		this.drawContext       = Objects.requireNonNull(drawContext);
+		this.client            = Minecraft.getInstance();
+		this.matrices          = this.drawContext.pose();
 		this.mouseX            = mouseX;
 		this.mouseY            = mouseY;
 		this.deltaTicks        = deltaTicks;
@@ -81,11 +79,11 @@ public abstract class TGuiGraphics
 	}
 	// ==================================================
 	/**
-	 * Returns the game's native {@link GuiGraphicsExtractor}.
+	 * Returns the game's native {@link GuiGraphics}.
 	 * @apiNote May be unsafe and unstable to make draw calls directly to the game.
 	 */
 	@ApiStatus.Experimental
-	public final GuiGraphicsExtractor getNative() { return this.drawContext; }
+	public final GuiGraphics getNative() { return this.drawContext; }
 
 	/**
 	 * Returns the game's {@link Minecraft} instance.
@@ -567,14 +565,14 @@ public abstract class TGuiGraphics
 		mat.pushMatrix();
 		mat.translate(x, y);
 		mat.scale((float) width / 16, (float) height / 16);
-		getNative().item(item, 0, 0);
+		getNative().renderFakeItem(item, 0, 0);
 		mat.popMatrix();
 	}
 	// ==================================================
 	/**
 	 * Computes the size the on-screen size an {@link Entity} should have given
 	 * the viewport width and height.<br>
-	 * This size is used for {@link InventoryScreen#extractEntityInInventoryFollowsMouse(GuiGraphicsExtractor, int, int, int, int, int, float, float, float, LivingEntity)}.
+	 * This size is used for {@link InventoryScreen#renderEntityInInventoryFollowsMouse(GuiGraphics, int, int, int, int, int, float, float, float, LivingEntity)}.
 	 */
 	@ApiStatus.Internal
 	private static final int computeEntitySize(@NotNull Entity entity, int viewportW, int viewportH) {
@@ -624,7 +622,7 @@ public abstract class TGuiGraphics
 	}
 
 	/**
-	 * Modified implementation of {@link InventoryScreen#extractEntityInInventoryFollowsMouse(GuiGraphicsExtractor, int, int, int, int, int, float, float, float, LivingEntity)}
+	 * Modified implementation of {@link InventoryScreen#renderEntityInInventoryFollowsMouse(GuiGraphics, int, int, int, int, int, float, float, float, LivingEntity)}
 	 * that supports rendering entities of any type.
 	 */
 	private final @ApiStatus.Internal void renderEntityInInventoryFollowsMouse(
@@ -677,7 +675,7 @@ public abstract class TGuiGraphics
 	}
 
 	/**
-	 * Modified implementation of {@link InventoryScreen#extractEntityInInventoryFollowsMouse(GuiGraphicsExtractor, int, int, int, int, int, float, float, float, LivingEntity)}
+	 * Modified implementation of {@link InventoryScreen#renderEntityInInventoryFollowsMouse(GuiGraphics, int, int, int, int, int, float, float, float, LivingEntity)}
 	 * that supports rendering entities of any type.
 	 */
 	@SuppressWarnings("ConstantValue") //incorrect, they are not constant and can be null
@@ -695,7 +693,7 @@ public abstract class TGuiGraphics
 		entityRenderState.lightCoords = 15728880;
 		entityRenderState.shadowPieces.clear();
 		entityRenderState.outlineColor = 0;
-		getNative().entity(entityRenderState, scale, translation, rotation, overrideCameraAngle, x1, y1, x2, y2);
+		getNative().submitEntityRenderState(entityRenderState, scale, translation, rotation, overrideCameraAngle, x1, y1, x2, y2);
 	}
 	// ==================================================
 	/**

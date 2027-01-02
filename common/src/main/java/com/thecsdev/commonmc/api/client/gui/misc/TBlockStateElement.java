@@ -54,8 +54,8 @@ public @Virtual class TBlockStateElement extends TElement
 		final var bs     = this.blockState.get();
 		final var bl     = bs.getBlock();
 		this._asStack    = bl.asItem().getDefaultInstance();
-		this._sprite     = Minecraft.getInstance().getModelManager()
-				.getBlockStateModelSet().get(bs).particleMaterial().sprite();
+		this._sprite     = Minecraft.getInstance()
+				.getBlockRenderer().getBlockModel(bs).particleIcon();
 		this._isAirBlock = isAir(bl);
 		this._isItemAir = (bl.asItem() == Items.AIR);
 	}
