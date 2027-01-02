@@ -1,7 +1,7 @@
 package com.thecsdev.commonmc.api.util.modinfo;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.NoSuchElementException;
@@ -21,7 +21,7 @@ public abstract class ModInfo
 	// ==================================================
 	/**
 	 * Returns the ID/namespace of this mod.
-	 * @see Identifier#getNamespace()
+	 * @see ResourceLocation#getNamespace()
 	 */
 	public final @NotNull String getID() { return this.modid; }
 	// ==================================================

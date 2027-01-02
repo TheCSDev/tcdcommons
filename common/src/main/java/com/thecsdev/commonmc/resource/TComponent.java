@@ -7,7 +7,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
 import net.minecraft.network.chat.contents.objects.ObjectInfo;
 import net.minecraft.network.chat.contents.objects.PlayerSprite;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.component.ResolvableProfile;
 import org.jetbrains.annotations.NotNull;
 
@@ -26,25 +26,25 @@ public final class TComponent
 	// ==================================================
 	private TComponent() {}
 	// ==================================================
-	public static final MutableComponent air() { return literal("").append(object(new AtlasSprite(AtlasIds.GUI, Identifier.fromNamespaceAndPath(MOD_ID, "air")))); }
+	public static final MutableComponent air() { return literal("").append(object(new AtlasSprite(AtlasIds.GUI, ResourceLocation.fromNamespaceAndPath(MOD_ID, "air")))); }
 	public static final MutableComponent missingNo() { return literal("").append(object(new AtlasSprite(AtlasSprite.DEFAULT_ATLAS, MissingTextureAtlasSprite.getLocation()))); }
 	// --------------------------------------------------
 	public static final MutableComponent head(@NotNull UUID uuid) { return literal("").append(object(new PlayerSprite(ResolvableProfile.createUnresolved(uuid), true))); }
 	public static final MutableComponent head(@NotNull String username) { return literal("").append(object(new PlayerSprite(ResolvableProfile.createUnresolved(username), true))); }
 	// ==================================================
-	public static final MutableComponent block(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.BLOCKS, Identifier.parse(texId)))); }
-	public static final MutableComponent block(@NotNull Identifier texId) { return literal("").append(object(new AtlasSprite(AtlasIds.BLOCKS, texId))); }
+	public static final MutableComponent block(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.BLOCKS, ResourceLocation.parse(texId)))); }
+	public static final MutableComponent block(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.BLOCKS, texId))); }
 	// --------------------------------------------------
-	public static final MutableComponent item(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.ITEMS, Identifier.parse(texId)))); }
-	public static final MutableComponent item(@NotNull Identifier texId) { return literal("").append(object(new AtlasSprite(AtlasIds.ITEMS, texId))); }
+	public static final MutableComponent item(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.ITEMS, ResourceLocation.parse(texId)))); }
+	public static final MutableComponent item(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.ITEMS, texId))); }
 	// --------------------------------------------------
-	public static final MutableComponent gui(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.GUI, Identifier.parse(texId)))); }
-	public static final MutableComponent gui(@NotNull Identifier texId) { return literal("").append(object(new AtlasSprite(AtlasIds.GUI, texId))); }
+	public static final MutableComponent gui(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.GUI, ResourceLocation.parse(texId)))); }
+	public static final MutableComponent gui(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.GUI, texId))); }
 	// --------------------------------------------------
-	public static final MutableComponent painting(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.PAINTINGS, Identifier.parse(texId)))); }
-	public static final MutableComponent painting(@NotNull Identifier texId) { return literal("").append(object(new AtlasSprite(AtlasIds.PAINTINGS, texId))); }
+	public static final MutableComponent painting(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.PAINTINGS, ResourceLocation.parse(texId)))); }
+	public static final MutableComponent painting(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.PAINTINGS, texId))); }
 	// --------------------------------------------------
-	public static final MutableComponent particle(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.PARTICLES, Identifier.parse(texId)))); }
-	public static final MutableComponent particle(@NotNull Identifier texId) { return literal("").append(object(new AtlasSprite(AtlasIds.PARTICLES, texId))); }
+	public static final MutableComponent particle(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.PARTICLES, ResourceLocation.parse(texId)))); }
+	public static final MutableComponent particle(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.PARTICLES, texId))); }
 	// ==================================================
 }
