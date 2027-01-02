@@ -4,7 +4,6 @@ import com.thecsdev.common.util.annotations.Virtual;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ExplosionParticleInfo;
 import net.minecraft.core.particles.ParticleOptions;
@@ -16,11 +15,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.TickRateManager;
-import net.minecraft.world.attribute.EnvironmentAttributeMap;
-import net.minecraft.world.attribute.EnvironmentAttributeSystem;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
+import net.minecraft.world.entity.boss.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
@@ -35,6 +32,7 @@ import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.ChunkSource;
+import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.LevelCallback;
 import net.minecraft.world.level.entity.LevelEntityGetter;
@@ -56,6 +54,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
 
 /**
  * Barebones minimal {@link Level} implementation.
@@ -66,22 +66,23 @@ public @Virtual class SandboxLevel extends Level
 {
 	// ==================================================
 	private static final FeatureFlagSet             FEATURES       = FeatureFlagSet.of(FeatureFlags.VANILLA);
-	private static final EnvironmentAttributeSystem ENV_ATTR_SYS   = EnvironmentAttributeSystem.builder().build();
 	private static final DimensionType              DIMENSION_TYPE = new DimensionType(
-			true,									// hasFixedTime
-			true,									// hasSkyLight
-			false,									// hasCeiling
-			1.0D,									// coordinateScale
-			0,										// minimum Y
-			32,										// height
-			32,										// logicalHeight
-			BlockTags.INFINIBURN_OVERWORLD,			// infiniburn
-			1.0F,									// ambientLight
-			new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0),
-			DimensionType.Skybox.OVERWORLD,
-			DimensionType.CardinalLightType.DEFAULT,
-			EnvironmentAttributeMap.EMPTY,
-			HolderSet.empty()
+			OptionalLong.of(6000L),					 // fixedTime
+			true,									 // hasSkyLight
+			false,									 // hasCeiling
+			false,									 // ultraWarm
+			true,									 // natural
+			1.0D,									 // coordinateScale
+			true,									 // bedWorks
+			false,									 // respawnAnchorWorks
+			0,										 // minimum Y
+			32,										 // height
+			32,										 // logicalHeight
+			BlockTags.INFINIBURN_OVERWORLD,			 // infiniburn
+			BuiltinDimensionTypes.OVERWORLD_EFFECTS, // effectsLocation
+			1.0F,									 // ambientLight
+			Optional.empty(),						 // cloudHeight
+			new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0)
 	);
 	// --------------------------------------------------
 	protected @NotNull TransientEntitySectionManager<Entity> entityManager   = new TransientEntitySectionManager<>(Entity.class, new LevelCallback<>() {
@@ -132,7 +133,6 @@ public @Virtual class SandboxLevel extends Level
 	public @Virtual @Override Scoreboard getScoreboard() { return this.scoreboard; }
 	public @Virtual @Override RecipeAccess recipeAccess() { return this.recipeAccess; }
 	protected @Virtual @Override LevelEntityGetter<Entity> getEntities() { return this.entityManager.getEntityGetter(); }
-	public @Virtual @Override EnvironmentAttributeSystem environmentAttributes() { return ENV_ATTR_SYS; }
 	public @Virtual @Override PotionBrewing potionBrewing() { return this.potionBrewing; }
 	public @Virtual @Override FuelValues fuelValues() { return this.fuelValues; }
 	public @Virtual @Override ChunkSource getChunkSource() { return this.chunkSource; }

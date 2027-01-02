@@ -7,17 +7,16 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.data.worldgen.biome.BiomeData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.animal.chicken.ChickenVariants;
-import net.minecraft.world.entity.animal.cow.CowVariants;
-import net.minecraft.world.entity.animal.feline.CatVariants;
+import net.minecraft.world.entity.animal.CatVariants;
+import net.minecraft.world.entity.animal.ChickenVariants;
+import net.minecraft.world.entity.animal.CowVariants;
+import net.minecraft.world.entity.animal.PigVariants;
 import net.minecraft.world.entity.animal.frog.FrogVariants;
-import net.minecraft.world.entity.animal.nautilus.ZombieNautilusVariants;
-import net.minecraft.world.entity.animal.pig.PigVariants;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.minecraft.world.entity.animal.wolf.WolfVariants;
-import net.minecraft.world.entity.decoration.painting.PaintingVariants;
-import net.minecraft.world.entity.npc.villager.VillagerProfession;
-import net.minecraft.world.entity.npc.villager.VillagerType;
+import net.minecraft.world.entity.decoration.PaintingVariants;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeSources;
 import org.jetbrains.annotations.ApiStatus;
@@ -71,20 +70,19 @@ public final class DynamicRegistryAccess implements RegistryAccess
 	 */
 	public DynamicRegistryAccess bootstrapLevel()
 	{
-		DamageTypes           .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.DAMAGE_TYPE).orElseThrow()));
-		BiomeSources          .bootstrap(lookupM(Registries.BIOME_SOURCE).orElseThrow());
-		BiomeData             .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.BIOME).orElseThrow()));
-		CatVariants           .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.CAT_VARIANT).orElseThrow()));
-		PigVariants           .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.PIG_VARIANT).orElseThrow()));
-		ChickenVariants       .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.CHICKEN_VARIANT).orElseThrow()));
-		CowVariants           .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.COW_VARIANT).orElseThrow()));
-		FrogVariants          .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.FROG_VARIANT).orElseThrow()));
-		PaintingVariants      .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.PAINTING_VARIANT).orElseThrow()));
-		WolfVariants          .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.WOLF_VARIANT).orElseThrow()));
-		WolfSoundVariants     .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.WOLF_SOUND_VARIANT).orElseThrow()));
-		VillagerType          .bootstrap(lookupM(Registries.VILLAGER_TYPE).orElseThrow());
-		VillagerProfession    .bootstrap(lookupM(Registries.VILLAGER_PROFESSION).orElseThrow());
-		ZombieNautilusVariants.bootstrap(new GenericBootstrapContext<>(lookupM(Registries.ZOMBIE_NAUTILUS_VARIANT).orElseThrow()));
+		DamageTypes       .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.DAMAGE_TYPE).orElseThrow()));
+		BiomeSources      .bootstrap(lookupM(Registries.BIOME_SOURCE).orElseThrow());
+		BiomeData         .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.BIOME).orElseThrow()));
+		CatVariants       .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.CAT_VARIANT).orElseThrow()));
+		PigVariants       .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.PIG_VARIANT).orElseThrow()));
+		ChickenVariants   .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.CHICKEN_VARIANT).orElseThrow()));
+		CowVariants       .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.COW_VARIANT).orElseThrow()));
+		FrogVariants      .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.FROG_VARIANT).orElseThrow()));
+		PaintingVariants  .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.PAINTING_VARIANT).orElseThrow()));
+		WolfVariants      .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.WOLF_VARIANT).orElseThrow()));
+		WolfSoundVariants .bootstrap(new GenericBootstrapContext<>(lookupM(Registries.WOLF_SOUND_VARIANT).orElseThrow()));
+		VillagerType      .bootstrap(lookupM(Registries.VILLAGER_TYPE).orElseThrow());
+		VillagerProfession.bootstrap(lookupM(Registries.VILLAGER_PROFESSION).orElseThrow());
 		return this;
 	}
 	// ================================================== ==================================================
