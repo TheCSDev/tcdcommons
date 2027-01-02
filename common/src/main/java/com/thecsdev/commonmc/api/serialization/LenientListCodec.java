@@ -5,7 +5,6 @@ import com.mojang.serialization.*;
 import com.mojang.serialization.codecs.ListCodec;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,7 +29,7 @@ record LenientListCodec<E>(@NotNull Codec<E> elementCodec) implements Codec<List
 		Objects.requireNonNull(elementCodec, "'Codec' for 'List' elements must not be 'null'");
 	}
 	// ==================================================
-	public final @Override @NonNull String toString() {
+	public final @Override @NotNull String toString() {
 		return getClass().getSimpleName() + "[" + elementCodec + "]";
 	}
 	// ==================================================

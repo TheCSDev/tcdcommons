@@ -7,15 +7,14 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
 
 import static com.mojang.serialization.Lifecycle.stable;
 import static com.thecsdev.commonmc.TCDCommons.MOD_ID;
-import static net.minecraft.resources.Identifier.fromNamespaceAndPath;
+import static net.minecraft.resources.ResourceLocation.fromNamespaceAndPath;
 import static net.minecraft.resources.ResourceKey.createRegistryKey;
 
 /**
@@ -44,12 +43,12 @@ public final class TClientRegistries
 	}
 	// --------------------------------------------------
 	/**
-	 * Creates an {@link Identifier} instance that uses this mod's
+	 * Creates an {@link ResourceLocation} instance that uses this mod's
 	 * ID as the namespace.
-	 * @param path The {@link Identifier#getPath()} value.
+	 * @param path The {@link ResourceLocation#getPath()} value.
 	 */
 	@Contract("_ -> new")
-	private static final @ApiStatus.Internal @NonNull Identifier id(@NotNull String path) {
+	private static final @ApiStatus.Internal @NotNull ResourceLocation id(@NotNull String path) {
 		return fromNamespaceAndPath(MOD_ID, path);
 	}
 	// ==================================================

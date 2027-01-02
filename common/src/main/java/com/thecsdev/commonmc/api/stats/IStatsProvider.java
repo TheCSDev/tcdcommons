@@ -5,7 +5,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.StatType;
 import net.minecraft.stats.StatsCounter;
@@ -108,7 +108,7 @@ public interface IStatsProvider
 	 * @param customStat The custom/general stat.
 	 * @throws NullPointerException If the argument is {@code null}.
 	 */
-	public static MutableComponent getCustomStatName(Identifier customStat) throws NullPointerException {
+	public static MutableComponent getCustomStatName(ResourceLocation customStat) throws NullPointerException {
 		return Component.translatable("stat." + customStat.toString().replace(':', '.'));
 	}
 	// ==================================================

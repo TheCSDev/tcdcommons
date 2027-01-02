@@ -15,7 +15,7 @@ import com.thecsdev.commonmc.resource.TSprites;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,7 +36,7 @@ public @Virtual class TDropdownWidget<E extends TDropdownWidget.Entry> extends T
 	// ================================================== ==================================================
 	//                                    TDropdownWidget IMPLEMENTATION
 	// ================================================== ==================================================
-	private static final Identifier[] ICONS = new Identifier[] {
+	private static final ResourceLocation[] ICONS = new ResourceLocation[] {
 		TSprites.gui_widget_dropdownCollapsed(), //CLOSED
 		TSprites.gui_widget_dropdownExpanded()   //OPENED
 	};

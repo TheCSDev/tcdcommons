@@ -3,7 +3,7 @@ package com.thecsdev.commonmc.api.stats.util;
 import com.thecsdev.commonmc.api.stats.IStatsProvider;
 import com.thecsdev.commonmc.mixin.hooks.AccessorStat;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.StatFormatter;
 import org.jetbrains.annotations.NotNull;
@@ -19,11 +19,11 @@ import static net.minecraft.stats.Stats.CUSTOM;
  * {@link SubjectStats} utility implementation for reading statistics
  * about a given "General" (also known as "Custom") stat.
  */
-public final class CustomStat extends SubjectStats<Identifier>
+public final class CustomStat extends SubjectStats<ResourceLocation>
 {
 	// ==================================================
 	private final @NotNull Component              subjectName;
-	private final @NotNull Stat<Identifier> stat;
+	private final @NotNull Stat<ResourceLocation> stat;
 	private final @NotNull StatFormatter          statFormatter;
 	// ==================================================
 	/**
@@ -31,7 +31,7 @@ public final class CustomStat extends SubjectStats<Identifier>
 	 * @throws IllegalStateException If the subject is not properly registered in the game's registries.
 	 */
 	public CustomStat(
-			@NotNull Identifier subject,
+			@NotNull ResourceLocation subject,
 			@NotNull IStatsProvider statsProvider) throws NullPointerException, IllegalStateException {
 		super(CUSTOM_STAT, subject, statsProvider);
 		this.subjectName   = IStatsProvider.getCustomStatName(subject);
@@ -41,8 +41,8 @@ public final class CustomStat extends SubjectStats<Identifier>
 	}
 	// ==================================================
 	public final @Override @NotNull Component getSubjectDisplayName() { return this.subjectName; }
-	public final @Override @NotNull LinkedHashMap<Stat<Identifier>, Integer> getValues() {
-		final var map = new LinkedHashMap<Stat<Identifier>, Integer>();
+	public final @Override @NotNull LinkedHashMap<Stat<ResourceLocation>, Integer> getValues() {
+		final var map = new LinkedHashMap<Stat<ResourceLocation>, Integer>();
 		map.put(this.stat, getValue());
 		return map;
 	}

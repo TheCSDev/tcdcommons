@@ -9,7 +9,7 @@ import com.thecsdev.commonmc.api.stats.util.CustomStat;
 import com.thecsdev.commonmc.api.stats.util.StatFormatterOverride;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -39,7 +39,7 @@ public final class TCustomStatWidget extends TTextualStatWidget
 	private final ObjectProperty<StatFormatterOverride> formatterOverride = new ObjectProperty<>();
 	// ==================================================
 	public TCustomStatWidget() { this(null); }
-	public TCustomStatWidget(@NotNull Identifier subject, @NotNull IStatsProvider provider) {
+	public TCustomStatWidget(@NotNull ResourceLocation subject, @NotNull IStatsProvider provider) {
 		this(new CustomStat(subject, provider));
 	}
 	public @SuppressWarnings("unchecked") TCustomStatWidget(@Nullable CustomStat stat) {
