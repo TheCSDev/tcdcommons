@@ -5,11 +5,11 @@ import com.thecsdev.commonmc.resource.TSprites;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
-import static net.minecraft.resources.Identifier.withDefaultNamespace;
+import static net.minecraft.resources.ResourceLocation.withDefaultNamespace;
 
 /**
  * The default implementation of {@link TGuiGraphics}, using vanilla game's
@@ -32,7 +32,7 @@ final class TGuiGraphicsDefault extends TGuiGraphics
 	}
 	// --------------------------------------------------
 	public final @Override void drawTexture(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull RenderPipeline renderPipeline, @NotNull ResourceLocation id,
 			int x, int y, int width, int height,
 			float uvX, float uvY, int uvWidth, int uvHeight,
 			int textureWidth, int textureHeight, int color)
@@ -41,13 +41,13 @@ final class TGuiGraphicsDefault extends TGuiGraphics
 	}
 
 	public final @Override void drawGuiSprite(
-			@NotNull RenderPipeline renderPipeline, @NotNull Identifier id,
+			@NotNull RenderPipeline renderPipeline, @NotNull ResourceLocation id,
 			int x, int y, int width, int height, int color)
 	{
 		getNative().blitSprite(renderPipeline, id, x, y, width, height, color);
 	}
 	// --------------------------------------------------
-	private static final @ApiStatus.Internal Identifier[] SPRITE_BUTTONS = new Identifier[] {
+	private static final @ApiStatus.Internal ResourceLocation[] SPRITE_BUTTONS = new ResourceLocation[] {
 		withDefaultNamespace("widget/button"),
 		withDefaultNamespace("widget/button_highlighted"),
 		withDefaultNamespace("widget/button_disabled")
@@ -59,7 +59,7 @@ final class TGuiGraphicsDefault extends TGuiGraphics
 		else                 drawGuiSprite(SPRITE_BUTTONS[0], x, y, width, height, color);
 	}
 
-	private static final @ApiStatus.Internal Identifier[] SPRITE_CHECKBOXES = new Identifier[] {
+	private static final @ApiStatus.Internal ResourceLocation[] SPRITE_CHECKBOXES = new ResourceLocation[] {
 		withDefaultNamespace("widget/checkbox"),
 		withDefaultNamespace("widget/checkbox_highlighted"),
 		withDefaultNamespace("widget/checkbox_selected"),
@@ -71,7 +71,7 @@ final class TGuiGraphicsDefault extends TGuiGraphics
 		else         drawGuiSprite(SPRITE_CHECKBOXES[checked ? (highlighted ? 3 : 2) : (highlighted ? 1 : 0)], x, y, width, height, color);
 	}
 
-	private static final @ApiStatus.Internal Identifier[] SPRITE_TOGGLEBTNS = new Identifier[] {
+	private static final @ApiStatus.Internal ResourceLocation[] SPRITE_TOGGLEBTNS = new ResourceLocation[] {
 			TSprites.gui_widget_togglebtn(),
 			TSprites.gui_widget_togglebtnDisabled(),
 			TSprites.gui_widget_togglebtnHighlighted(),

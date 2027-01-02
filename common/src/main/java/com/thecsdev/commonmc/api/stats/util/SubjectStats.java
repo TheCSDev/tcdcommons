@@ -6,7 +6,7 @@ import com.thecsdev.commonmc.mixin.hooks.AccessorStat;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.StatType;
 import org.jetbrains.annotations.NotNull;
@@ -26,9 +26,9 @@ import static java.util.Objects.requireNonNull;
 public sealed abstract class SubjectStats<S> permits CustomStat, ItemStats, BlockStats, EntityStats
 {
 	// ==================================================
-	private final @NotNull IStatsProvider statsProvider;
-	private final @NotNull S              subject;
-	private final @NotNull Identifier     subjectID;
+	private final @NotNull IStatsProvider   statsProvider;
+	private final @NotNull S                subject;
+	private final @NotNull ResourceLocation subjectID;
 	// ==================================================
 	/**
 	 * @throws NullPointerException If an argument is {@code null}.
@@ -69,11 +69,11 @@ public sealed abstract class SubjectStats<S> permits CustomStat, ItemStats, Bloc
 	public final @NotNull S getSubject() { return this.subject; }
 
 	/**
-	 * Returns the {@link Identifier} that is associated with the given
+	 * Returns the {@link ResourceLocation} that is associated with the given
 	 * {@link #getSubject()} in the game's registry system.
 	 * @see BuiltInRegistries
 	 */
-	public final @NotNull Identifier getSubjectID() { return this.subjectID; }
+	public final @NotNull ResourceLocation getSubjectID() { return this.subjectID; }
 
 	/**
 	 * Returns the in-game display name of the {@link #getSubject()}.

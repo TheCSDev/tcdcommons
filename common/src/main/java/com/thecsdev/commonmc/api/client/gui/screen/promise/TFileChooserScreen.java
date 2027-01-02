@@ -27,12 +27,11 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import org.apache.commons.io.FilenameUtils;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -228,7 +227,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 		 */
 		public static final PathFilter ALL = new PathFilter() {
 			public final @Override @NotNull Component getDisplayName() { return Component.literal("*.*"); }
-			public final @Override boolean test(@NonNull Path path) { return true; }
+			public final @Override boolean test(@NotNull Path path) { return true; }
 		};
 		// ==================================================
 		default @Override @NotNull Component getDisplayName() { return Component.literal("?.?"); }
@@ -297,7 +296,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 			//construct and return the path filter
 			return new PathFilter() {
 				public final @Override @NotNull Component getDisplayName() { return filterName; }
-				public final @Override boolean test(@NonNull Path path) { return isExtension(filename(path), extnames); }
+				public final @Override boolean test(@NotNull Path path) { return isExtension(filename(path), extnames); }
 				public final @Override @NotNull Path suggestValidPath(@NotNull Path original) {
 					Objects.requireNonNull(original);
 					return test(original) ? original : original.resolveSibling(removeExtension(filename(original)) + "." + extnames[0]);
