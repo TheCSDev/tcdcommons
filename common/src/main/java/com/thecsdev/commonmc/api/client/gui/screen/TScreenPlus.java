@@ -144,8 +144,8 @@ public abstract class TScreenPlus extends TScreen
 			//multiplying the cross-axis by a weight (e.g., 4) makes the cursor strongly
 			//prefer jumping in a straight line rather than making wild diagonal jumps.
 			long distSq = switch(direction) {
-				case NORTH, SOUTH -> (dX * dX * 4) + (dY * dY); // Penalize X variance
-				case EAST, WEST   -> (dX * dX) + (dY * dY * 4); // Penalize Y variance
+				case NORTH, SOUTH -> (dX * dX * 4) + (dY * dY); //penalize X variance
+				case EAST, WEST   -> (dX * dX) + (dY * dY * 4); //penalize Y variance
 				default           -> (dX * dX) + (dY * dY);
 			};
 

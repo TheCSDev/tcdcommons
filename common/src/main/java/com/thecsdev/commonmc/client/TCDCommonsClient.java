@@ -28,7 +28,6 @@ public class TCDCommonsClient extends TCDCommons
 			//do not do this if this feature is disabled
 			if(!getConfig().updateItemGroupsOnJoin()) return;
 			// ----------
-			//noinspection resource | huh? this warning makes 0 sense in this context
 			final var level  = localPlayer.level();
 			final var client = ((AccessorLocalPlayer)localPlayer).getMinecraft();
 			// ----------
@@ -50,6 +49,17 @@ public class TCDCommonsClient extends TCDCommons
 			}
 			// ----------
 		});
+
+		//NOTE - Testing code:
+		/*
+		ClientEvent.PLAYER_JOIN.addListener(__ -> CompletableFuture.runAsync(() -> {
+			//wait a bit for the game to load
+			try { Thread.sleep(1000); } catch (Exception ignored) {}
+			//open the testing screen on the game's main thread
+			final var client = Minecraft.getInstance();
+			client.execute(() -> client.setScreen(new TTestScreen(client.screen).getAsScreen()));
+		}, TUtils.getVirtualThreadPerTaskExecutor()));
+		*/
 	}
 	// ==================================================
 }

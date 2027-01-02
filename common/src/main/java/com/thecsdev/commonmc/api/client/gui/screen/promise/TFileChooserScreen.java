@@ -13,14 +13,13 @@ import com.thecsdev.commonmc.api.client.gui.misc.TFillColorElement;
 import com.thecsdev.commonmc.api.client.gui.panel.TPanelElement;
 import com.thecsdev.commonmc.api.client.gui.panel.window.TWindowElement;
 import com.thecsdev.commonmc.api.client.gui.render.TGuiGraphics;
-import com.thecsdev.commonmc.api.client.gui.screen.ILastScreenProvider;
 import com.thecsdev.commonmc.api.client.gui.screen.TScreen;
 import com.thecsdev.commonmc.api.client.gui.tooltip.TTooltip;
 import com.thecsdev.commonmc.api.client.gui.util.TInputContext;
 import com.thecsdev.commonmc.api.client.gui.widget.TButtonWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.TDropdownWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.TScrollBarWidget;
-import com.thecsdev.commonmc.api.client.gui.widget.text.TSimpleTextFieldWidget;
+import com.thecsdev.commonmc.api.client.gui.widget.text.TTextFieldWidget;
 import com.thecsdev.commonmc.resource.TLanguage;
 import com.thecsdev.commonmc.resource.TSprites;
 import net.fabricmc.api.EnvType;
@@ -63,7 +62,7 @@ import static org.lwjgl.glfw.GLFW.*;
  * through their directories and choose the desired files.
  */
 @Environment(EnvType.CLIENT)
-public final class TFileChooserScreen extends TCompletableScreen<List<Path>> implements ILastScreenProvider
+public final class TFileChooserScreen extends TCompletableScreen<List<Path>>
 {
 	// ================================================== ==================================================
 	//                                 TFileChooserScreen IMPLEMENTATION
@@ -760,7 +759,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>> imp
 		// --------------------------------------------------
 		private final TLabelElement               lbl_filename;
 		private final TLabelElement               lbl_filetype;
-		private final TSimpleTextFieldWidget      in_filename;
+		private final TTextFieldWidget            in_filename;
 		private final TDropdownWidget<PathFilter> dd_filefilter;
 		private final TButtonWidget.Paintable     btn_cancel;
 		private final TButtonWidget.Paintable     btn_accept;
@@ -768,7 +767,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>> imp
 		public ActionPanel()
 		{
 			//initialize fields
-			this.in_filename   = new TSimpleTextFieldWidget();
+			this.in_filename   = new TTextFieldWidget();
 			this.dd_filefilter = new TDropdownWidget<>(this.controller.getFilter());
 			this.btn_cancel    = new TButtonWidget.Paintable(0x50440000, 0x50FFFFFF, 0xFFAAFFFF);
 			this.btn_accept    = new TButtonWidget.Paintable(0x50004400, 0x50FFFFFF, 0xFFAAFFFF);
@@ -785,8 +784,7 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>> imp
 			this.in_filename.placeholderProperty().set(
 					TLanguage.gui_fileChooser_action_fileName(),
 					ActionPanel.class);
-			this.in_filename.getTextLabel().textScaleProperty().set(0.8, ActionPanel.class);
-			this.in_filename.getPlaceholderLabel().textScaleProperty().set(0.8, ActionPanel.class);
+			this.in_filename.textScaleProperty().set(0.8, ActionPanel.class);
 
 			this.dd_filefilter.getLabel().textScaleProperty().set(0.8, ActionPanel.class);
 			this.dd_filefilter.getLabel().textAlignmentProperty().set(CompassDirection.WEST, ActionPanel.class);
@@ -938,7 +936,8 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>> imp
 		private static final Function<FileEntryElement, TContextMenu> CONTEXT_MENU = (fee) ->
 		{
 			//create the builder instance
-			final var builder = new TContextMenu.Builder(Objects.requireNonNull(fee.getClient()));
+			final var client  = Objects.requireNonNull(fee.getClient());
+			final var builder = new TContextMenu.Builder(client);
 
 			//file "Select" / "Open"
 			switch(fee.controller.getMode()) {
@@ -960,10 +959,10 @@ public final class TFileChooserScreen extends TCompletableScreen<List<Path>> imp
 					__ -> fee.openInAppCallback());
 			builder.addContextMenu(
 					gui(TSprites.gui_icon_fsFolder()).append(" ").append(TLanguage.gui_fileChooser_ctxmenu_openWith()),
-					__ -> new TContextMenu.Builder(fee.getClient())
+					__ -> new TContextMenu.Builder(client)
 							.addButton(
 									gui(TSprites.gui_icon_fsFile()).append(" ").append(TLanguage.gui_fileChooser_ctxmenu_openWith_assocApp()),
-									btn -> Util.getPlatform().openUri(fee.path.toUri()))
+									___ -> Util.getPlatform().openUri(fee.path.toUri()))
 							.build());
 
 			//build and return

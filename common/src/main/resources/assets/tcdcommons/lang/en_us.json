@@ -9,6 +9,7 @@
 	"tcdcommons.config.server": "Server properties",
 	"tcdcommons.config.property_value": "Value",
 
+	"tcdcommons.stat_type.minecraft.custom": "General",
 	"tcdcommons.stat_type.minecraft.killed": "Killed",
 	"tcdcommons.stat_type.minecraft.killed_by": "Died to",
 	"tcdcommons.stat_type.morestats.damaged": "Damage dealt",
@@ -34,5 +35,8 @@
 
 	"tcdcommons.misc.loading": "Loading...",
 	"tcdcommons.misc.something_went_wrong": "Something went wrong",
-	"tcdcommons.misc.coming_soon": "Coming soon"
+	"tcdcommons.misc.coming_soon": "Coming soon",
+	"tcdcommons.misc.preview": "Preview",
+	"tcdcommons.misc.from": "From",
+	"tcdcommons.misc.to": "To"
 }

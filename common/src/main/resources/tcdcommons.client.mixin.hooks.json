@@ -3,13 +3,10 @@
 	"required": true,
 	"minVersion": "0.8",
 	"compatibilityLevel": "JAVA_21",
-	"injectors": {
-		"defaultRequire": 1
-	},
-	"client": [
-		"AccessorDrawContext",
+	"injectors": { "defaultRequire": 1 },
+	"client":
+	[
 		"AccessorGameRenderer",
-		"AccessorGuiRenderer",
 		"AccessorNativeImage",
 		"AccessorScreen",
 		"AccessorTElement",

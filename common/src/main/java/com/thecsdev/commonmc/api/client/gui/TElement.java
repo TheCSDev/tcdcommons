@@ -43,7 +43,6 @@ import static com.thecsdev.commonmc.api.client.gui.TElement.TElementPropertyAcce
  * Represents a GUI element in {@link TCDCommons}'s GUI system.
  */
 @Environment(EnvType.CLIENT)
-@SuppressWarnings("ReferenceToMixin")
 @Reflected(AccessorTElement.class)
 public @Virtual class TElement extends Node<TElement> implements INodeBounded<TElement, Bounds2i>, INodeRenderable<TElement, TGuiGraphics>
 {
@@ -554,7 +553,7 @@ public @Virtual class TElement extends Node<TElement> implements INodeBounded<TE
 			@NotNull TInputContext context) throws NullPointerException {
 		return false;
 	}
-	// --------------------------------------------------
+
 	/**
 	 * Ticks this {@link TElement} and its (grand/)children.
 	 * @apiNote This is {@link ApiStatus.Internal}! <b>DO NOT CALL THIS YOURSELF!</b>

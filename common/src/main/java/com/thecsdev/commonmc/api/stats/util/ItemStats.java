@@ -34,7 +34,9 @@ public final class ItemStats extends SubjectStats<Item>
 		super(BuiltInRegistries.ITEM, subject, statsProvider);
 	}
 	// ==================================================
-	public final @Override @NotNull Component getSubjectDisplayName() { return getSubject().getName(); }
+	public final @Override @NotNull Component getSubjectDisplayName() {
+		return getSubject().getName(getSubject().getDefaultInstance());
+	}
 	public final @Override @NotNull LinkedHashMap<Stat<Item>, Integer> getValues() {
 		final var subject = getSubject();
 		final var map     = new LinkedHashMap<Stat<Item>, Integer>();

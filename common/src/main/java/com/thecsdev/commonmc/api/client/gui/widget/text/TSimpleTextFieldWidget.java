@@ -30,6 +30,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE;
  * @apiNote Uses unoptimal practices that cost extra memory and performance.
  */
 @Environment(EnvType.CLIENT)
+@Deprecated(forRemoval = true, since = "5.10.0")
 public final class TSimpleTextFieldWidget extends TClickableWidget
 {
 	// ==================================================
@@ -141,8 +142,9 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 		final var bb = getBounds();
 		pencil.fillColor(bb.x, bb.y, bb.width, bb.height, 0xFF000000);
 	}
-
-	public @Virtual @Override void postRenderCallback(@NotNull TGuiGraphics pencil) {
+	public @Virtual @Override void postRenderCallback(@NotNull TGuiGraphics pencil)
+	{
+		// ----- draw the element
 		final var bb = getBounds();
 		if(isHoveredOrFocused())
 			pencil.drawOutlineIn(bb.x, bb.y, bb.width, bb.height, COLOR_OUTLINE_FOCUSED);
@@ -160,8 +162,7 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 
 		//handle based on input type
 		final boolean typed = switch(context.getInputType()) {
-			//on click, handle to cath focus
-			case CHAR_TYPE -> inputText(context.getCharacter().toString());
+			case CHAR_TYPE -> inputText(Character.toString(context.getCodePoint()));
 			case KEY_PRESS -> context.getKeyCode() == GLFW_KEY_BACKSPACE && inputBackspace(1);
 			default -> false;
 		};
@@ -183,14 +184,21 @@ public final class TSimpleTextFieldWidget extends TClickableWidget
 
 	/**
 	 * Inputs backspace.
-	 * @param amount The amount of times to input backspace.
+	 * @param amount The number of Unicode code points to remove from the end.
 	 * @return {@code true} if the text changed as a result of this operation.
 	 */
-	public final boolean inputBackspace(int amount) {
-		final var old_text = this.text.get();
+	public final boolean inputBackspace(int amount)
+	{
+		//prepare
+		final var old_text     = this.text.get();
 		final var old_text_len = old_text.length();
-		amount = Math.clamp(amount, 0, old_text_len);
-		this.text.set(old_text.substring(0, old_text_len - amount), TSimpleTextFieldWidget.class);
+		amount        = Math.clamp(amount, 0, old_text.codePointCount(0, old_text_len));
+		final var end = old_text.offsetByCodePoints(old_text_len, -amount);
+
+		//update text
+		this.text.set(old_text.substring(0, end), TSimpleTextFieldWidget.class);
+
+		//return the result
 		return !Objects.equals(old_text, this.text.get());
 	}
 	// ==================================================

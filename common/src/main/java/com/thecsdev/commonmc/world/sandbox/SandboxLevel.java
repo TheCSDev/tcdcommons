@@ -1,7 +1,11 @@
 package com.thecsdev.commonmc.world.sandbox;
 
 import com.thecsdev.common.util.annotations.Virtual;
-import net.minecraft.core.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.ExplosionParticleInfo;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
@@ -64,10 +68,20 @@ public @Virtual class SandboxLevel extends Level
 	private static final FeatureFlagSet             FEATURES       = FeatureFlagSet.of(FeatureFlags.VANILLA);
 	private static final EnvironmentAttributeSystem ENV_ATTR_SYS   = EnvironmentAttributeSystem.builder().build();
 	private static final DimensionType              DIMENSION_TYPE = new DimensionType(
-			true, true, false, 1D, 0, 32, 32, BlockTags.INFINIBURN_OVERWORLD, 1f,
+			true,									// hasFixedTime
+			true,									// hasSkyLight
+			false,									// hasCeiling
+			1.0D,									// coordinateScale
+			0,										// minimum Y
+			32,										// height
+			32,										// logicalHeight
+			BlockTags.INFINIBURN_OVERWORLD,			// infiniburn
+			1.0F,									// ambientLight
 			new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0),
-			DimensionType.Skybox.OVERWORLD, DimensionType.CardinalLightType.DEFAULT,
-			EnvironmentAttributeMap.EMPTY, HolderSet.empty()
+			DimensionType.Skybox.OVERWORLD,
+			DimensionType.CardinalLightType.DEFAULT,
+			EnvironmentAttributeMap.EMPTY,
+			HolderSet.empty()
 	);
 	// --------------------------------------------------
 	protected @NotNull TransientEntitySectionManager<Entity> entityManager   = new TransientEntitySectionManager<>(Entity.class, new LevelCallback<>() {
@@ -95,7 +109,7 @@ public @Virtual class SandboxLevel extends Level
 	public static final SandboxLevel INSTANCE = new SandboxLevel();
 	// ==================================================
 	public SandboxLevel() {
-		this(new SandboxLevelData(), Level.OVERWORLD, DynamicRegistryAccess.LEVEL, new Holder.Direct<>(DIMENSION_TYPE), true, true, 0, 1);
+		this(new SandboxLevelData(), Level.OVERWORLD, DynamicRegistryAccess.LEVEL, Holder.direct(DIMENSION_TYPE), true, true, 0, 1);
 	}
 	public SandboxLevel(WritableLevelData properties, ResourceKey<Level> registryRef, RegistryAccess registryManager, Holder<DimensionType> dimensionEntry, boolean isClient, boolean debugWorld, long seed, int maxChainedNeighborUpdates) {
 		super(properties, registryRef, registryManager, dimensionEntry, isClient, debugWorld, seed, maxChainedNeighborUpdates);

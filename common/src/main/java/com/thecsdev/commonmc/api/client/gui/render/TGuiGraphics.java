@@ -1,14 +1,12 @@
 package com.thecsdev.commonmc.api.client.gui.render;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.platform.cursor.CursorType;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.thecsdev.common.util.annotations.Virtual;
 import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.screen.TScreen;
 import com.thecsdev.commonmc.api.client.gui.screen.TScreenWrapper;
-import com.thecsdev.commonmc.client.mixin.hooks.AccessorDrawContext;
-import com.thecsdev.commonmc.client.mixin.hooks.AccessorGuiRenderer;
 import com.thecsdev.commonmc.resource.TSprites;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -16,8 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -32,7 +29,6 @@ import org.joml.Vector3f;
 
 import java.util.Objects;
 
-import static com.thecsdev.commonmc.api.client.gui.util.TGuiUtils.getGuiRenderer;
 import static net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
 
 /**
@@ -59,10 +55,9 @@ public abstract class TGuiGraphics
 		return new TGuiGraphicsDefault(drawContext, mouseX, mouseY, deltaTicks);
 	}
 	// ==================================================
-	private final GuiGraphics                    drawContext;
-	private final Minecraft                      client;
-	private final Matrix3x2fStack                matrices;
-	private final MultiBufferSource.BufferSource bufferSource;
+	private final GuiGraphics     drawContext;
+	private final Minecraft       client;
+	private final Matrix3x2fStack matrices;
 	// --------------------------------------------------
 	private final int   mouseX, mouseY;
 	private final float deltaTicks;
@@ -72,11 +67,9 @@ public abstract class TGuiGraphics
 	// ==================================================
 	protected TGuiGraphics(GuiGraphics drawContext, int mouseX, int mouseY, float deltaTicks)
 	{
-		final var aDrawContext = (AccessorDrawContext) Objects.requireNonNull(drawContext);
-		this.drawContext       = drawContext;
-		this.client            = aDrawContext.getClient();
-		this.matrices          = aDrawContext.getMatrices();
-		this.bufferSource      = ((AccessorGuiRenderer)(Object)getGuiRenderer(aDrawContext.getClient())).getVertexConsumers();
+		this.drawContext       = Objects.requireNonNull(drawContext);
+		this.client            = Minecraft.getInstance();
+		this.matrices          = this.drawContext.pose();
 		this.mouseX            = mouseX;
 		this.mouseY            = mouseY;
 		this.deltaTicks        = deltaTicks;
@@ -97,12 +90,6 @@ public abstract class TGuiGraphics
 	 */
 	@ApiStatus.Experimental
 	public final Minecraft getNativeClient() { return this.client; }
-
-	/**
-	 * Returns the game-{@link GuiRenderer}'s {@link MultiBufferSource.BufferSource}.
-	 */
-	@ApiStatus.Experimental
-	public final MultiBufferSource.BufferSource getNativeBufferSource() { return this.bufferSource; }
 
 	/**
 	 * Returns the native {@link GuiRenderer}'s {@link Matrix3x2fStack}.
@@ -170,7 +157,7 @@ public abstract class TGuiGraphics
 	 * @param color The sprite's ARGB color.
 	 */
 	public @Virtual void drawMissingNo(int x, int y, int width, int height, int color) {
-		drawGuiSprite(TextureManager.INTENTIONAL_MISSING_TEXTURE, x, y, width, height, color);
+		drawGuiSprite(MissingTextureAtlasSprite.getLocation(), x, y, width, height, color);
 	}
 
 	/**
@@ -551,6 +538,19 @@ public abstract class TGuiGraphics
 	 * @param checked Is the checkbox checked?
 	 */
 	public abstract void drawCheckbox(int x, int y, int width, int height, int color, boolean enabled, boolean highlighted, boolean checked);
+
+	/**
+	 * Draws a togglable button.
+	 * @param x The X coordinate.
+	 * @param y The Y coordinate.
+	 * @param width The width.
+	 * @param height The height.
+	 * @param color The texture color. It is recommended to use white (aka -1).
+	 * @param enabled Is the checkbox enabled and clickable?
+	 * @param highlighted Is the checkbox hovered or selected?
+	 * @param toggled Is the button toggled?
+	 */
+	public abstract void drawToggleButton(int x, int y, int width, int height, int color, boolean enabled, boolean highlighted, boolean toggled);
 	// ==================================================
 	/**
 	 * Renders an item.
@@ -616,8 +616,8 @@ public abstract class TGuiGraphics
 		renderEntityInInventoryFollowsMouse(
 				x, y, x + width, y + height,
 				(int) (computeEntitySize(entity, width, height) * scale),
-				followsCursor ? getMouseX() : (x + width),
-				followsCursor ? getMouseY() : (y + height),
+				followsCursor ? getMouseX() : (x + width + ((float) width / 7)),
+				followsCursor ? getMouseY() : (y + height + ((float) height / 10)),
 				entity);
 	}
 
@@ -708,6 +708,12 @@ public abstract class TGuiGraphics
 	{
 		// ---------- SCREEN RENDERING
 		renderTElement(screen, screen);
+
+		//do not render tooltip and cursor if the screen isn't open.
+		//this prevents annoyances from 'last/previous screens' when
+		//a screen is rendering its 'last/previous screen'.
+		if(this.client.screen != screen.getAsScreen())
+			return;
 
 		// ---------- TOOLTIP RENDERING
 		final @Nullable var focus = screen.focusedElementProperty().get();

@@ -25,8 +25,8 @@ public abstract class MixinGui
 	// ==================================================
 	private @Final @Shadow Minecraft minecraft;
 	// ==================================================
-	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
-	private void onPreRender(GuiGraphics pencil, DeltaTracker tickCounter, CallbackInfo ci)
+	@Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
+	private void onPreRender(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci)
 	{
 		//cancel HUD rendering if a currently opened t-screen does not allow this
 		if(this.minecraft.screen instanceof TScreenWrapper<?> tsw && !tsw.isAllowingInGameHud())
@@ -34,7 +34,7 @@ public abstract class MixinGui
 	}
 	// --------------------------------------------------
 	@Inject(method = "render", at = @At("RETURN"))
-	private void onPostRender(GuiGraphics pencil, DeltaTracker tickCounter, CallbackInfo ci)
+	private void onPostRender(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci)
 	{
 		//render in-game-hud screens
 		if(TClientRegistries.HUD_SCREEN.size() > 0)
@@ -51,15 +51,14 @@ public abstract class MixinGui
 			//iterate hud screens and render them
 			for(final var hudScreen : TClientRegistries.HUD_SCREEN)
 				try {
-					//do not render the current screen
-					if(hudScreen == currentScreen) continue;
+					//do not render current screen or screens of different clients
+					if(hudScreen == currentScreen || ((AccessorScreen)hudScreen).getMinecraft() != this.minecraft)
+						continue;
 					//(re/)initialize screens whenever necessary
-					if(((AccessorScreen)hudScreen).getMinecraft() != this.minecraft ||
-							hudScreen.width != windowW || hudScreen.height != windowH) {
+					if(hudScreen.width != windowW || hudScreen.height != windowH)
 						hudScreen.init(windowW, windowH);
-					}
 					//render the screen onto the in-game-hud
-					hudScreen.render(pencil, mouseX, mouseY, tickCounter.getGameTimeDeltaPartialTick(false));
+					hudScreen.render(guiGraphics, mouseX, mouseY, deltaTracker.getGameTimeDeltaPartialTick(false));
 					//note: ticking screens is not done here, to avoid weird visual bugs
 				} catch(Exception exc) {
 					//hold modded screens accountable for any exceptions they throw

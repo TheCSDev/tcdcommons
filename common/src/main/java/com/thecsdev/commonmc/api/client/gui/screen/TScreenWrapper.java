@@ -55,15 +55,41 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	// ==================================================
 	private final @NotNull T target;
 	// ==================================================
-	protected TScreenWrapper(@NotNull T target) {
+	/**
+	 * Creates a {@link TScreenWrapper} instance for a given {@link TScreen}.
+	 * @param target The {@link TScreen} for whom the wrapper is.
+	 * @throws NullPointerException If the argument is {@code null}.
+	 * @throws IllegalArgumentException If the given {@link TScreen} already has an associated
+	 *                                  {@link TScreenWrapper}.
+	 * @implNote As of {@code v5.8.0}, this constructor will associate this {@link TScreenWrapper}
+	 *           instance with the given {@link TScreen} instance, creating a permanent link between the
+	 *           two. This behavior is <b>crutial</b> to note!
+	 */
+	protected TScreenWrapper(@NotNull T target) throws NullPointerException, IllegalArgumentException
+	{
+		//initialize super and fields
 		super(Component.empty());
 		this.target = Objects.requireNonNull(target);
+
+		//enforce "only one TScreenWrapper per TScreen" rule
+		//noinspection SynchronizationOnLocalVariableOrMethodParameter
+		synchronized (target) {
+			if((target.screen instanceof TScreenWrapper<?> tsw) && tsw != this)
+				throw new IllegalArgumentException("Target already has an assigned wrapper");
+			target.screen = this; //claim the 'TScreen'
+		}
+	}
+	// --------------------------------------------------
+	public @Override String toString() {
+		final var bb = this.target.getBounds();
+		return String.format("%s[x=%d,y=%d,width=%d,height=%d]",
+				super.toString(), bb.x, bb.y, bb.width, bb.height);
 	}
 	// ==================================================
 	/**
 	 * Returns the {@link #target} {@link TScreen} for this {@link TScreenWrapper}.
 	 */
-	public final T getTargetTScreen() { return this.target; }
+	public final @NotNull T getTargetTScreen() { return this.target; }
 
 	/**
 	 * Returns the {@link Minecraft} client instance that last opened
@@ -85,14 +111,18 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	// ==================================================
 	public final @Override void added() {
-		getClient().schedule(() -> {
-			if(getClient().screen == this) this.target.openCallback();
+		this.minecraft.schedule(() -> {
+			//do nothing in case something closed this screen by the time this method got called
+			if(this.minecraft.screen != this) return;
+
+			//invoke the corresponding callback method
+			this.target.openCallback();
 		});
 	}
 	// --------------------------------------------------
 	protected final @Override void init() {
-		getClient().schedule(() -> {
-			if(getClient().screen != this) return;
+		this.minecraft.schedule(() -> {
+			//if(this.minecraft.screen != this) return; -- line dropped; breaks hud-screens
 			//begin measuring initialization time
 			final var ns = nanoTime();
 			//trigger (re/)initialization by updating the bounds
@@ -107,11 +137,20 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	// --------------------------------------------------
 	public final @Override void removed() {
-		getClient().schedule(() -> {
-			if(getClient().screen != this) {
-				this.target.closeCallback();
-				this.target.clear(); //cleanup tasks for if closed
-			}
+		this.minecraft.schedule(() -> {
+			//do nothing in case something reopened this screen by the time this method got called
+			if(this.minecraft.screen == this) return;
+
+			//invoke the corresponding callback method
+			this.target.closeCallback();
+
+			//FIXME - Hacky workaround for allowing "last/previous screens" to be rendered in the background.
+			//        Problem is that this workaround enables a route thru which #clear() is never called.
+			//if this screen is not the "last/previous screen" of another currently opened screen,
+			//clear all children to trigger any cleanup logic they may hold
+			final @Nullable var lsp = ILastScreenProvider.getCurrent(this.minecraft);
+			if(lsp == null || lsp.getLastScreen() != this)
+				this.target.clear(); //trigger any cleanup tasks - has chance to not be called
 		});
 	}
 	// ==================================================
@@ -135,16 +174,16 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	}
 	public final @Override boolean charTyped(@NotNull CharacterEvent e) {
 		if(super.charTyped(e)) return true;
-		else return sendInput(TInputContext.ofCharType((char) e.codepoint(), e.modifiers()));
+		else return sendInput(TInputContext.ofCharType(e.codepoint(), 0));
 	}
 	// --------------------------------------------------
 	public final @Override boolean mouseClicked(@NotNull MouseButtonEvent e, boolean doubled) {
 		if(super.mouseClicked(e, doubled)) return true;
-		else return sendInput(TInputContext.ofMousePress(e.x(), e.y(), e.button()));
+		else return sendInput(TInputContext.ofMousePress(e.x(), e.y(), e.button(), e.modifiers()));
 	}
 	public final @Override boolean mouseReleased(@NotNull MouseButtonEvent e) {
 		if(super.mouseReleased(e)) return true;
-		else return sendInput(TInputContext.ofMouseRelease(e.x(), e.y(), e.button()));
+		else return sendInput(TInputContext.ofMouseRelease(e.x(), e.y(), e.button(), e.modifiers()));
 	}
 	public final @Override void mouseMoved(double mouseX, double mouseY) {
 		super.mouseMoved(mouseX, mouseY);
@@ -168,6 +207,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 	//FIXME - Extremely high priority. I urgently need a "set in stone" input handling contract.
 	//        I keep finding myself needing to tweak input handling. I need standardization.
 	@ApiStatus.Internal
+	@SuppressWarnings("DataFlowIssue")
 	final boolean sendInput(TInputContext context)
 	{
 		//calculate hovered element for mouse-related inputs
@@ -261,7 +301,6 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		if(context.getInputType() == TInputContext.InputType.KEY_PRESS)
 		{
 			//handle tab-navigation
-			//noinspection DataFlowIssue
 			if(context.getKeyCode() == GLFW_KEY_TAB)
 			{
 				//prepare for navigation
@@ -284,7 +323,7 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 			}
 			//handle context menu key
 			else if(context.getKeyCode() == GLFW_KEY_MENU) {
-				//attept to show the context menu of the focused element
+				//attempt to show the context menu of the focused element
 				final @Nullable var focused = this.target.focused.get();
 				if(focused != null && focused.showContextMenu() != null)
 					return true; //return ONLY IF successful, no returning false!
@@ -296,8 +335,8 @@ public @Virtual class TScreenWrapper<T extends TScreen> extends Screen
 		//additional mouse-press logic
 		else if(context.getInputType() == TInputContext.InputType.MOUSE_PRESS) {
 			//noinspection DataFlowIssue - handle right-clicking for opening context-menus
-			if(context.getMouseButton() == 1) {
-				//attept to show the context menu of the hovered element
+			if(context.getMouseButton() == GLFW_MOUSE_BUTTON_RIGHT) {
+				//attempt to show the context menu of the hovered element
 				final @Nullable var hovered = this.target.hovered.get();
 				if(hovered != null && hovered.showContextMenu() != null)
 					return true; //return ONLY IF successful, no returning false!
