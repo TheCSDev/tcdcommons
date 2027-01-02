@@ -2,6 +2,7 @@ package com.thecsdev.commonmc.world.sandbox;
 
 import com.thecsdev.common.util.annotations.Virtual;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
@@ -17,7 +18,6 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.attribute.EnvironmentAttributeMap;
 import net.minecraft.world.attribute.EnvironmentAttributeSystem;
-import net.minecraft.world.clock.ClockManager;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
@@ -26,7 +26,6 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.crafting.RecipeAccess;
-import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -57,7 +56,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Barebones minimal {@link Level} implementation.
@@ -73,7 +71,6 @@ public @Virtual class SandboxLevel extends Level
 			true,									// hasFixedTime
 			true,									// hasSkyLight
 			false,									// hasCeiling
-			false,									// hasEnderDragonFight (MISSING IN YOURS)
 			1.0D,									// coordinateScale
 			0,										// minimum Y
 			32,										// height
@@ -82,10 +79,9 @@ public @Virtual class SandboxLevel extends Level
 			1.0F,									// ambientLight
 			new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0),
 			DimensionType.Skybox.OVERWORLD,
-			CardinalLighting.Type.DEFAULT,
+			DimensionType.CardinalLightType.DEFAULT,
 			EnvironmentAttributeMap.EMPTY,
-			HolderSet.direct(),
-			Optional.empty()						// defaultClock
+			HolderSet.empty()
 	);
 	// --------------------------------------------------
 	protected @NotNull TransientEntitySectionManager<Entity> entityManager   = new TransientEntitySectionManager<>(Entity.class, new LevelCallback<>() {
@@ -97,7 +93,6 @@ public @Virtual class SandboxLevel extends Level
 		public void onTrackingEnd(Entity object) {}
 		public void onSectionChange(Entity object) {}
 	});
-	protected @NotNull ClockManager                          clockManager    = __ -> 0;
 	protected @NotNull List<EnderDragonPart>                 dragonParts     = new ArrayList<>();
 	protected @NotNull TickRateManager                       tickRateManager = new TickRateManager();
 	protected @NotNull Scoreboard                            scoreboard      = new Scoreboard();
@@ -137,7 +132,6 @@ public @Virtual class SandboxLevel extends Level
 	public @Virtual @Override Scoreboard getScoreboard() { return this.scoreboard; }
 	public @Virtual @Override RecipeAccess recipeAccess() { return this.recipeAccess; }
 	protected @Virtual @Override LevelEntityGetter<Entity> getEntities() { return this.entityManager.getEntityGetter(); }
-	public @Virtual @Override ClockManager clockManager() { return this.clockManager; }
 	public @Virtual @Override EnvironmentAttributeSystem environmentAttributes() { return ENV_ATTR_SYS; }
 	public @Virtual @Override PotionBrewing potionBrewing() { return this.potionBrewing; }
 	public @Virtual @Override FuelValues fuelValues() { return this.fuelValues; }
@@ -148,6 +142,7 @@ public @Virtual class SandboxLevel extends Level
 	public @Virtual @Override Holder<Biome> getUncachedNoiseBiome(int biomeX, int biomeY, int biomeZ) { return registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS); }
 	public @Virtual @Override int getSeaLevel() { return 0; }
 	public @Virtual @Override FeatureFlagSet enabledFeatures() { return FEATURES; }
+	public @Virtual @Override float getShade(Direction direction, boolean shaded) { return 0; }
 	public @Virtual @Override WorldBorder getWorldBorder() { return this.worldBorder; }
 	public @Virtual @Override LevelTickAccess<Block> getBlockTicks() { return BlackholeTickAccess.emptyLevelList(); }
 	public @Virtual @Override LevelTickAccess<Fluid> getFluidTicks() { return BlackholeTickAccess.emptyLevelList(); }
