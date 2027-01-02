@@ -51,16 +51,20 @@ public abstract class MixinGui
 			//iterate hud screens and render them
 			for(final var hudScreen : TClientRegistries.HUD_SCREEN)
 				try {
-					//do not render current screen or screens of different clients
-					if(hudScreen == currentScreen || ((AccessorScreen)hudScreen).getMinecraft() != this.minecraft)
+					//do not render current screen
+					if(hudScreen == currentScreen) continue;
+					//skip screens that belong to a different client (uninitialized screens have a null client)
+					final var hudScreenClient = ((AccessorScreen)hudScreen).getMinecraft();
+					if(hudScreenClient != null && hudScreenClient != this.minecraft)
 						continue;
 					//(re/)initialize screens whenever necessary
-					if(hudScreen.width != windowW || hudScreen.height != windowH)
-						hudScreen.init(windowW, windowH);
+					if(hudScreenClient != this.minecraft || hudScreen.width != windowW || hudScreen.height != windowH)
+						hudScreen.init(this.minecraft, windowW, windowH);
 					//render the screen onto the in-game-hud
 					hudScreen.render(guiGraphics, mouseX, mouseY, deltaTracker.getGameTimeDeltaPartialTick(false));
 					//note: ticking screens is not done here, to avoid weird visual bugs
-				} catch(Exception exc) {
+				}
+				catch(Exception exc) {
 					//hold modded screens accountable for any exceptions they throw
 					final var hudScreenId = TClientRegistries.HUD_SCREEN.getKey(hudScreen);
 					final var report = CrashReport.forThrowable(exc, "Rendering HUD Screen ID " + hudScreenId);

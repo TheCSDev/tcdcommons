@@ -35,8 +35,8 @@ public final class TComponent
 	public static final MutableComponent block(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.BLOCKS, ResourceLocation.parse(texId)))); }
 	public static final MutableComponent block(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.BLOCKS, texId))); }
 	// --------------------------------------------------
-	public static final MutableComponent item(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.ITEMS, ResourceLocation.parse(texId)))); }
-	public static final MutableComponent item(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.ITEMS, texId))); }
+	public static final MutableComponent item(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.BLOCKS, ResourceLocation.parse(texId)))); }
+	public static final MutableComponent item(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.BLOCKS, texId))); }
 	// --------------------------------------------------
 	public static final MutableComponent gui(@NotNull String texId) { return literal("").append(object(new AtlasSprite(AtlasIds.GUI, ResourceLocation.parse(texId)))); }
 	public static final MutableComponent gui(@NotNull ResourceLocation texId) { return literal("").append(object(new AtlasSprite(AtlasIds.GUI, texId))); }
